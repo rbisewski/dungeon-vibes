@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { PixImage } from './pixel/pixArt';
 import { drawOrb, LIFE_ORB, MANA_ORB, ORB_PX, type OrbColors } from './pixel/orb';
 import { ICON } from './icons';
@@ -22,6 +22,8 @@ import { GameMenu } from './GameMenu';
 import { StashPanel } from './StashPanel';
 import { ShopPanel } from './ShopPanel';
 import { DamageNumbers } from './DamageNumbers';
+import { TouchControls } from './TouchControls';
+import { pressable, touchUi } from './touch';
 
 function Pix({ img, scale = 3, style }: { img: PixImage; scale?: number; style?: Record<string, string> }) {
   return <img src={img.src} width={img.w * scale} height={img.h * scale} style={style} alt="" />;
@@ -43,11 +45,25 @@ function Orb({ id, label, cur, max, colors }: { id: string; label: string; cur: 
 
 /**
  * The control bar (D1's control panel, SPEC §10.8): panel buttons, the life orb, belt and experience, skill and
- * readied spell, the mana orb, more panel buttons. A badge on CHAR marks unspent points.
+ * readied spell, the mana orb, more panel buttons. A badge on CHAR marks unspent points. On a narrow or short screen
+ * the bar scales down to fit (`--barZoom`), and `--bar` tracks its height on screen so panels stay clear of it.
  */
 function ControlBar() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = (): void => {
+      const el = ref.current;
+      if (!el) return;
+      const z = Math.min(1, (innerWidth - 8) / el.offsetWidth, innerHeight / 430), root = document.documentElement.style;
+      root.setProperty('--barZoom', z.toFixed(3));
+      root.setProperty('--bar', `${Math.ceil(el.offsetHeight * z)}px`);
+    };
+    fit();
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
   return (
-    <div id="bar" class="px frame">
+    <div id="bar" class="px frame" ref={ref}>
       <div class="btns">
         <button class="btn" onClick={() => togglePanel('char')} title="Character (C)">
           CHAR{hud.unspent.value > 0 && <span class="badge" title="Level up! Points to spend">+</span>}
@@ -70,7 +86,10 @@ function ControlBar() {
   );
 }
 
-/** D1 belt: 8 slots with hotkey digits. Right-click (or 1–8) drinks or reads; with the inventory open, left-click moves items. */
+/**
+ * D1 belt: 8 slots with hotkey digits. Right-click (or 1–8) drinks or reads; with the inventory open, left-click moves
+ * items. On touch a tap drinks or reads, or with the inventory open moves items while a hold drinks.
+ */
 function Belt() {
   void invVersion.value; // paused inventory edits refresh the belt immediately
   return (
@@ -80,8 +99,7 @@ function Belt() {
           key={i}
           class="slot well"
           title={it ? `${itemName(it)} - right-click or ${i + 1} to ${it.kind === 'scroll' ? 'read' : 'drink'}` : `Belt slot ${i + 1}`}
-          onMouseDown={e => { if (e.button === 0) beltClick(i, 'left'); }}
-          onContextMenu={e => { e.preventDefault(); beltClick(i, 'right'); }}
+          {...pressable(p => beltClick(i, p.touch && !isOpen('inv') ? 'right' : 'left'), () => beltClick(i, 'right'))}
         >
           {it && <Pix img={itemIcon(it)} scale={1} />}
           <span class="key">{i + 1}</span>
@@ -141,7 +159,7 @@ function Mode() {
   return (
     <div id="mode" class="px plaque">
       <span>{hud.manual.value ? 'YOU' : 'AUTO'}</span>
-      <span class="sub">ESC MENU</span>
+      {!touchUi.value && <span class="sub">ESC MENU</span>}
     </div>
   );
 }
@@ -172,7 +190,7 @@ function SoundPrompt() {
   const on = soundOn.value;
   return (
     <div id="snd" class={'px plaque' + (on ? ' off' : '')} title="Enable sound">
-      <Pix img={ICON.sound} scale={2} /><span>CLICK FOR SOUND</span>
+      <Pix img={ICON.sound} scale={2} /><span>{touchUi.value ? 'TAP' : 'CLICK'} FOR SOUND</span>
     </div>
   );
 }
@@ -186,6 +204,7 @@ export function Hud() {
       <DamageNumbers />
       <Stats />
       <Mode />
+      <TouchControls />
       <Toast />
       <BossBar />
       <ControlBar />

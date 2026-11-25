@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { setSetting, settings } from '../game/settings';
 import { quitToTitle } from '../game/title';
 import { closePanels } from './actions';
+import { touchUi } from './touch';
 import './pixel/frame';
 
 /** The key reference, shown only here (SPEC §10.8): the HUD keeps the screen clear. */
@@ -24,6 +25,21 @@ const CONTROLS: readonly (readonly [string, string] | string)[] = [
   'IN THE INVENTORY',
   ['R-CLICK', 'USE, EQUIP, OR SELL'],
   ['G', 'DROP THE HELD ITEM'],
+];
+
+/** The same reference for a touch screen. */
+const TOUCH_CONTROLS: readonly (readonly [string, string] | string)[] = [
+  'IN THE DUNGEON',
+  ['DRAG', 'MOVE: PUT A FINGER DOWN ANYWHERE AND STEER (THE HERO PLAYS ITSELF WHEN LEFT ALONE)'],
+  ['ATTACK', 'ATTACK, KEEP HOLDING TO KEEP SWINGING'],
+  ['SPELL', 'CAST THE READIED SPELL'],
+  ['SKILL', 'CLASS SKILL'],
+  ['PICK UP', 'PICK UP (LIGHTS UP WHEN SOMETHING IS IN REACH)'],
+  ['BELT', 'TAP TO DRINK OR READ'],
+  'IN THE INVENTORY',
+  ['TAP', 'TAKE OR PLACE AN ITEM'],
+  ['HOLD', 'USE, EQUIP, OR SELL'],
+  ['GROUND', 'TAP THE GAME VIEW TO DROP THE HELD ITEM'],
 ];
 
 /** Esc menu (D1's game menu): resume, settings, save and quit; and the controls. Up/Down and Enter, Esc closes. */
@@ -66,12 +82,12 @@ export function GameMenu() {
         </div>
         <div class="sep" />
         <div class="controls">
-          {CONTROLS.map(c => typeof c === 'string'
+          {(touchUi.value ? TOUCH_CONTROLS : CONTROLS).map(c => typeof c === 'string'
             ? <span key={c} class="h label">{c}</span>
             : [<span key={c[0]} class="kbd well">{c[0]}</span>, <span key={c[0] + 'a'}>{c[1]}</span>])}
         </div>
       </div>
-      <div class="panelFoot">UP / DOWN CHOOSE · ENTER SELECT · ESC RESUME</div>
+      <div class="panelFoot keys">UP / DOWN CHOOSE · ENTER SELECT · ESC RESUME</div>
     </div>
   );
 }

@@ -137,11 +137,17 @@ export function collect(p: Pickup): boolean {
   return true;
 }
 
-/** `E`: picks up the nearest item within 1.5 m, including ones the player dropped. */
-export function pickupNearest(): void {
+/** The nearest item within 1.5 m that `E` would pick up, including ones the player dropped. */
+export function nearestPickup(): Pickup | null {
   const h = G.hero;
-  if (h.dead || h.descend > 0) return;
+  if (h.dead || h.descend > 0) return null;
   let best: Pickup | null = null, bd = 1.5;
   for (const p of G.L.pickups) { const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < bd && p.t > .3) { bd = d; best = p; } }
+  return best;
+}
+
+/** `E`: picks up the nearest item within reach. */
+export function pickupNearest(): void {
+  const best = nearestPickup();
   if (best && !collect(best)) toast(best.kind === 'item' && best.item.kind === 'potion' ? 'BELT AND PACK FULL' : 'BACKPACK FULL');
 }

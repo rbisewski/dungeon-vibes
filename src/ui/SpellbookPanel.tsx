@@ -6,6 +6,7 @@ import { SPELL_IDS, SPELLS, spellEffectText, type SpellId } from '../rules/spell
 import { closePanel, hoverSpell, invVersion, readySpell } from './actions';
 import { Field, Panel } from './Panel';
 import { isOpen } from './store';
+import { hint } from './touch';
 
 /** D1-style spellbook: learned spells with level, mana and effect; click or Enter readies, F5–F8 assigns. Pauses the game. */
 export function SpellbookPanel() {
@@ -51,12 +52,12 @@ export function SpellbookPanel() {
 
   return (
     <Panel id="bookPanel" side="left" title="SPELLBOOK" close={() => closePanel('book')} closeKeys="B / Esc"
-      foot="CLICK OR ENTER READIES FOR Q · HOVER + F5-F8 SETS A HOTKEY · B / ESC CLOSE">
+      foot={hint('CLICK OR ENTER READIES FOR Q · HOVER + F5-F8 SETS A HOTKEY · B / ESC CLOSE', 'TAP A SPELL TO READY IT FOR THE SPELL BUTTON')}>
       <Field label="MANA">{Math.round(h.mana)}/{h.d.maxMana}</Field>
       <div class="rule" />
       {known.length
         ? <div class="spells">{known.map(row)}</div>
-        : <div class="empty">NO SPELLS YET.<br />READ A SPELLBOOK: RIGHT-CLICK IT<br />IN THE INVENTORY (I).</div>}
+        : <div class="empty">NO SPELLS YET.<br />READ A SPELLBOOK: {hint('RIGHT-CLICK IT', 'HOLD IT')}<br />IN THE INVENTORY{hint(' (I)', '')}.</div>}
     </Panel>
   );
 }

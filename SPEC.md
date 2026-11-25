@@ -1269,6 +1269,21 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
 - **No keyboard cursor:** [USER] the blue keyboard cursor in the inventory, stash and shop list is gone, along with arrow-key inventory control (§10.2).
 - **Also restyled:** the boss bar (a plaque above the control bar), the toast (carved capitals), the sound prompt (a plaque), ground labels (a thin gold edge), and PAUSED (carved capitals, hidden while the menu is open).
 
+### 10.9 Touch screens [USER: "improve the controls on mobile"; choices OURS]
+
+- **Detection:** `ui/touch.ts` follows the last pointer used (starting from `(hover: none)`) and sets `html.touch`. A hybrid laptop switches back on the next mouse press.
+- **On-screen controls** (`ui/TouchControls.tsx`), shown on touch while no panel is open:
+  - **Floating stick:** a finger put down anywhere on the game view steers from that point; past the 56 px rim the stick's base follows the finger. Below 18 % deflection the hero stands still; from 60 % on he runs at full speed. Between touches a faint stick rests at the bottom left.
+  - **Thumb buttons** at the bottom right: ATTACK (held = keeps swinging, like held Space), the class skill with its cooldown sweep, the readied spell (greyed without mana), and PICK UP (lit while something is within reach of `E`).
+  - These go through `core/input.ts` like the keyboard, so they take control from AUTO.
+- **Gestures:** a tap is a left-click; a hold (420 ms, cancelled by a drag so lists still scroll) is a right-click: use, equip, sell, send across, unequip. The browser's own long-press menu is suppressed. A belt tap drinks or reads; with the inventory open it moves items and a hold drinks. In a shop the first tap shows a ware and a second tap buys it.
+- **Wording:** footers, description hints, the Esc menu's control list and the sound prompt name taps and holds instead of keys; keyboard-only footers (title, class select, menu) and the key digits are hidden.
+- **Small screens:**
+  - The control bar scales down to fit the width (and heights under 430 px); `--bar` tracks its height on screen. In narrow portrait it wraps, belt and experience above the orbs.
+  - Under 760 px wide, side panels form one centred column; a pair (stash or shop with the inventory, sheet with the inventory) stacks, each half the height.
+  - Under 500 px high, panel footers are dropped so bodies keep their rows (bodies scroll).
+  - Safe-area insets keep the HUD clear of notches and the home indicator.
+
 ---
 
 ## 11. Death [USER]

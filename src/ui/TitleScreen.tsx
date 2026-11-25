@@ -77,7 +77,7 @@ export function TitleScreen() {
             <button class="mItem sm" onClick={() => cur && setConfirm(true)}>DELETE</button>
           </div>
         )}
-        <div class="panelFoot">UP / DOWN CHOOSE · ENTER CONTINUE · N NEW HERO · DEL DELETE{confirm ? ' · Y / N' : ''}</div>
+        <div class="panelFoot keys">UP / DOWN CHOOSE · ENTER CONTINUE · N NEW HERO · DEL DELETE{confirm ? ' · Y / N' : ''}</div>
       </div>
     </div>
   );

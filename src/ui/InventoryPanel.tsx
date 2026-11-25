@@ -13,6 +13,7 @@ import { NPCS } from '../game/shops';
 import { sellPrice } from '../rules/prices';
 import { buys } from '../rules/shops';
 import { Field, Panel } from './Panel';
+import { hint, pressable, touchUi } from './touch';
 
 /** One backpack cell in CSS px (28 px art + 1 px separator). */
 export const CELL = 29;
@@ -78,9 +79,10 @@ export function describe(it: Item, forSale = false): { text: string; cls?: strin
     use = 'EQUIP';
   }
   const m = shopFor.value;
-  if (forSale) lines.push({ text: 'CLICK TO BUY', cls: 'hint' });
-  else if (!m) lines.push({ text: `RIGHT-CLICK TO ${use}`, cls: 'hint' });
-  else if (buys(m, it)) lines.push({ text: `SELLS FOR ${sellPrice(it)} GOLD - RIGHT-CLICK`, cls: 'hint' });
+  const t = touchUi.value;
+  if (forSale) lines.push({ text: t ? 'TAP AGAIN TO BUY' : 'CLICK TO BUY', cls: 'hint' });
+  else if (!m) lines.push({ text: `${t ? 'HOLD' : 'RIGHT-CLICK'} TO ${use}`, cls: 'hint' });
+  else if (buys(m, it)) lines.push({ text: `SELLS FOR ${sellPrice(it)} GOLD - ${t ? 'HOLD' : 'RIGHT-CLICK'}`, cls: 'hint' });
   else lines.push({ text: `${NPCS[m].role.toUpperCase()} WILL NOT BUY THIS`, cls: 'red' });
   return lines;
 }
@@ -95,6 +97,12 @@ export function Desc({ lines, empty, extra }: { lines: { text: string; cls?: str
   );
 }
 
+/** The grid cell under a point (client px) on a grid element. */
+export function cellOf(el: Element, x: number, y: number): [number, number] {
+  const r = el.getBoundingClientRect();
+  return [Math.floor((x - r.left) / CELL), Math.floor((y - r.top) / CELL)];
+}
+
 /** D1 inventory: paper doll, 10×4 backpack and a description box. Pauses the game. */
 export function InventoryPanel() {
   void invVersion.value; // re-render on every inventory change
@@ -103,21 +111,20 @@ export function InventoryPanel() {
   const [mouse, setMouse] = useState({ x: -100, y: -100 });
 
   useEffect(() => {
+    // pointerdown too: a finger moves the held item where it taps without a pointermove first
     const move = (e: PointerEvent) => setMouse({ x: e.clientX, y: e.clientY });
     // Clicking the game view while holding an item drops it on the floor (D1).
-    const down = (e: PointerEvent) => { if (e.target === document.getElementById('c') && held.value) dropHeld(); };
+    const down = (e: PointerEvent) => { move(e); if (e.target === document.getElementById('c') && held.value) dropHeld(); };
     addEventListener('pointermove', move);
     addEventListener('pointerdown', down);
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerdown', down); };
   }, []);
 
-  const cellOf = (e: MouseEvent): [number, number] => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return [Math.floor((e.clientX - r.left) / CELL), Math.floor((e.clientY - r.top) / CELL)];
-  };
-  const packDown = (e: MouseEvent) => { if (e.button === 0) { const [x, y] = cellOf(e); clickPack(x, y); } };
-  const packMenu = (e: MouseEvent) => { e.preventDefault(); const [x, y] = cellOf(e); const p = itemAt(inv.pack, x, y); if (p) usePackItem(p.item); };
-  const packMove = (e: MouseEvent) => { const [x, y] = cellOf(e); setHover(itemAt(inv.pack, x, y)?.item ?? null); };
+  const pack = pressable(
+    p => { const [x, y] = cellOf(p.el, p.x, p.y); setHover(itemAt(inv.pack, x, y)?.item ?? null); clickPack(x, y); },
+    p => { const [x, y] = cellOf(p.el, p.x, p.y), it = itemAt(inv.pack, x, y)?.item; if (it) { setHover(it); usePackItem(it); } },
+  );
+  const packMove = (e: MouseEvent) => { const [x, y] = cellOf(e.currentTarget as Element, e.clientX, e.clientY); setHover(itemAt(inv.pack, x, y)?.item ?? null); };
 
   // A hovered item that was just used up (book read, potion drunk) no longer describes anything.
   const shown = (hover && carried(inv).includes(hover) ? hover : null) ?? h;
@@ -127,7 +134,7 @@ export function InventoryPanel() {
 
   return (
     <Panel id="invPanel" side="right" cls={identifying.value ? 'identifying' : ''} title={identifying.value ? 'IDENTIFY' : 'INVENTORY'}
-      close={() => closePanel('inv')} closeKeys="I / Esc" foot="I / ESC CLOSE · RIGHT-CLICK USES · G DROPS THE HELD ITEM">
+      close={() => closePanel('inv')} closeKeys="I / Esc" foot={hint('I / ESC CLOSE · RIGHT-CLICK USES · G DROPS THE HELD ITEM', 'TAP MOVES · HOLD USES · TAP THE GROUND TO DROP')}>
       <div class="doll" style={{ width: PACK_W * CELL - 1, height: 6 * CELL - 1 }}>
         {SLOTS.map(s => {
           const d = DOLL[s], it = inv.equip[s];
@@ -137,8 +144,7 @@ export function InventoryPanel() {
               key={s}
               class={'slot well' + (it && !G.hero.gearOk.has(it.uid) ? ' bad' : '') + (fitsHeld(s) ? ' ok' : '') + mark(it)}
               style={box(d.x, d.y, d.w, d.h)}
-              onMouseDown={e => { if (e.button === 0) clickEquip(s); }}
-              onContextMenu={e => { e.preventDefault(); unequip(s); }}
+              {...pressable(() => { setHover(it); clickEquip(s); }, () => unequip(s))}
               onMouseEnter={() => setHover(it)}
               onMouseLeave={() => setHover(null)}
             >
@@ -149,7 +155,7 @@ export function InventoryPanel() {
       </div>
 
       <div class="grid" style={{ width: PACK_W * CELL - 1, height: PACK_H * CELL - 1 }}
-        onMouseDown={packDown} onContextMenu={packMenu} onMouseMove={packMove} onMouseLeave={() => setHover(null)}>
+        {...pack} onMouseMove={packMove} onMouseLeave={() => setHover(null)}>
         {inv.pack.items.map(p => {
           const s = itemSize(p.item);
           return (
@@ -161,7 +167,7 @@ export function InventoryPanel() {
       </div>
 
       <Field label="GOLD" cls="goldLine">{G.hero.gold}</Field>
-      <Desc lines={shown ? describe(shown) : null} empty="HOVER AN ITEM TO SEE IT" extra={h && shown !== h ? `HOLDING ${itemName(h).toUpperCase()}` : undefined} />
+      <Desc lines={shown ? describe(shown) : null} empty={hint('HOVER AN ITEM TO SEE IT', 'TAP AN ITEM TO TAKE IT')} extra={h && shown !== h ? `HOLDING ${itemName(h).toUpperCase()}` : undefined} />
 
       {h && (
         <div class="heldItem" style={{ left: mouse.x, top: mouse.y }}>

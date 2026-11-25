@@ -31,6 +31,8 @@ export const hud = {
   bossVisible: signal(false),
   bossFrac: signal(1),
   bossName: signal(''),
+  /** Something on the ground is within reach of `E` (lights the touch PICK UP button). */
+  canPickup: signal(false),
 };
 
 /** Everything the character screen shows. */

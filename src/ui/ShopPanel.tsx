@@ -6,10 +6,12 @@ import { PEDDLER_LOOK } from '../rules/shops';
 import { buyOffer, closePanel, invVersion, payPeddler, shopFor, shopOffers, smithPremium } from './actions';
 import { Desc, describe, Icon } from './InventoryPanel';
 import { Panel } from './Panel';
+import { hint, pressable, touchUi } from './touch';
 
 /**
  * A merchant's shop (SPEC §13.2), beside the inventory. Rows show the item, its name and price; red prices are out
- * of reach, `NO ROOM` means it would not fit. Click or Enter buys; right-click or X on a backpack item sells it.
+ * of reach, `NO ROOM` means it would not fit. Click or Enter buys; right-click or X on a backpack item sells it. On
+ * touch the first tap shows a ware and a second tap buys it; a hold on a backpack item sells it.
  */
 export function ShopPanel() {
   void invVersion.value;
@@ -22,7 +24,8 @@ export function ShopPanel() {
 
   return (
     <Panel id="shopPanel" side="left" title={NPCS[m].name.toUpperCase()} close={() => closePanel('shop')} closeKeys="Esc"
-      foot={<>CLICK BUYS · RIGHT-CLICK YOUR ITEMS TO SELL{m === 'smith' && <> · TAB WARES</>} · ESC CLOSE</>}>
+      foot={touchUi.value ? 'TAP SHOWS A WARE, AGAIN BUYS · HOLD YOUR ITEMS TO SELL'
+        : <>CLICK BUYS · RIGHT-CLICK YOUR ITEMS TO SELL{m === 'smith' && <> · TAB WARES</>} · ESC CLOSE</>}>
       {m === 'smith' && (
         <div class="tabs">
           <button class={'btn sm' + (smithPremium.value ? '' : ' on')} onClick={() => { smithPremium.value = false; }}>BASIC</button>
@@ -41,8 +44,8 @@ export function ShopPanel() {
           {list.map(o => {
             const fits = !!storeTarget(h.inv, o.item), afford = h.gold >= o.price;
             return (
-              <div key={o.item.uid} class="row" onMouseEnter={() => setHover(o)}
-                onMouseDown={e => { if (e.button === 0) buyOffer(o); }}>
+              <div key={o.item.uid} class={'row' + (shown === o ? ' sel' : '')} onMouseEnter={() => setHover(o)}
+                {...pressable(p => { if (p.touch && shown?.item !== o.item) setHover(o); else buyOffer(o); })}>
                 <div class="ic"><Icon it={o.item} /></div>
                 <span class={`nm q-${quality(o.item)}`}>{itemName(o.item).toUpperCase()}</span>
                 <span class={'pr' + (afford ? '' : ' red') + (fits ? '' : ' full')}>{fits ? o.price : 'NO ROOM'}</span>
@@ -51,7 +54,7 @@ export function ShopPanel() {
           })}
         </div>
       )}
-      <Desc lines={shown && !veiled ? describe(shown.item, true) : null} empty="HOVER A WARE TO SEE IT" />
+      <Desc lines={shown && !veiled ? describe(shown.item, true) : null} empty={hint('HOVER A WARE TO SEE IT', 'TAP A WARE TO SEE IT')} />
     </Panel>
   );
 }

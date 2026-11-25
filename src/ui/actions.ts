@@ -22,6 +22,7 @@ import { buys, PEDDLER_LOOK, SAGE_FEE, type MerchantId } from '../rules/shops';
 import { catchUpShops, NPCS, offers, type NpcId, type Offer } from '../game/shops';
 import { isOpen, openPanels, toast, type Panel } from './store';
 import { syncHud, syncSheet } from './syncHud';
+import { touchUi } from './touch';
 
 /** The item on the cursor while the inventory is open (D1 "holding" an item). */
 export const held = signal<Item | null>(null);
@@ -155,7 +156,7 @@ export function readScroll(src: ScrollSource): void {
 /** Casts the readied spell (Q / gamepad RB). Identify opens the inventory in target mode instead. */
 export function castReadied(): void {
   const id = G.hero.readied;
-  if (!id) { toast('NO SPELL READIED', 'PRESS B FOR THE SPELLBOOK'); return; }
+  if (!id) { toast('NO SPELL READIED', touchUi.value ? 'TAP SPELLS FOR THE SPELLBOOK' : 'PRESS B FOR THE SPELLBOOK'); return; }
   if (id === 'identify') beginIdentify({ spell: true });
   else startCast(id, false);
 }

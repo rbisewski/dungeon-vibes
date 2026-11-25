@@ -86,7 +86,7 @@ export function ClassSelect() {
           <button class="mItem sm" onClick={() => (step === 'name' ? start() : (menuStep.value = 'name'))}>{step === 'name' ? 'START' : 'OK'}</button>
           {canBack && <button class="mItem sm" onClick={back}>BACK</button>}
         </div>
-        <div class="panelFoot">
+        <div class="panelFoot keys">
           {step === 'class' ? <>UP / DOWN CHOOSE · ENTER OK{listCharacters().length ? ' · ESC BACK' : ''}</> : <>TYPE A NAME · ENTER START · ESC BACK</>}
         </div>
       </div>

@@ -21,6 +21,8 @@ import { circleBlocked, clearLine } from './world/nav';
 render(h(Hud, null), document.getElementById('ui')!);
 
 addEventListener('pointerdown', () => { Snd.init(); soundOn.value = true; }, { once: true });
+// iOS only lets audio start from the end of a touch; init() on an existing context resumes it.
+addEventListener('pointerup', () => Snd.init(), { once: true });
 
 // A placeholder hero lets depth 1 build behind the title screen and class select, which replace it.
 G.hero = createHero('warrior', '');

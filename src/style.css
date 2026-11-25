@@ -10,11 +10,14 @@
   --blue:#8aa8ff;--unique:#e8b84a;--red:#e8584a;--well:#0b0908;
   --display:'Cinzel',serif;--logo:'Cinzel Decorative','Cinzel',serif;--pix:'Press Start 2P',ui-monospace,monospace;
   /* side panels: one size, one top, clear of the control bar */
-  --pw:360px;--edge:12px;--ptop:12px;--bar:100px;--pbot:calc(var(--bar) + 12px);
+  /* --bar is the control bar's height on screen; Hud.tsx sets it and --barZoom when the bar scales to fit */
+  --pw:360px;--edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));--ptop:12px;--bar:100px;--barZoom:1;
+  --safeB:env(safe-area-inset-bottom);--pbot:calc(var(--bar) + var(--safeB) + 12px);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#05060a}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060a;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+#ui{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
 img{image-rendering:pixelated}
 .px{font-family:var(--pix);color:var(--ink);text-shadow:2px 2px 0 #000,-1px 0 0 #000,0 -1px 0 #000;-webkit-font-smoothing:none;letter-spacing:1px;user-select:none}
 
@@ -64,9 +67,9 @@ img{image-rendering:pixelated}
 
 /* ---------- panels ---------- */
 .panel{display:flex;flex-direction:column;padding:2px 12px 6px;font-size:8px;line-height:1.7;color:var(--ink);pointer-events:auto}
-.panel.side{position:fixed;top:var(--ptop);height:min(calc(100vh - var(--ptop) - var(--pbot)),600px);width:var(--pw)}
+.panel.side{position:fixed;top:var(--ptop);height:min(calc(100dvh - var(--ptop) - var(--pbot)),600px);width:var(--pw)}
 .panel.left{left:var(--edge)}.panel.right{right:var(--edge)}
-.panel.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-52%)}
+.panel.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-52%);max-height:calc(100dvh - 16px);overflow-y:auto}
 .panelHead{position:relative;display:flex;align-items:center;justify-content:center;flex:none;min-height:30px;margin-bottom:4px}
 .panelHead .title{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px #000;-webkit-font-smoothing:antialiased;text-transform:uppercase}
 .panelHead .close{position:absolute;right:-4px;top:3px;width:24px;height:24px;padding:0;font-family:var(--pix);font-size:9px;line-height:1}
@@ -127,7 +130,8 @@ img{image-rendering:pixelated}
 #shopPanel .tabs{display:flex;gap:6px;justify-content:center;flex:none}
 #shopPanel .rows{flex:1;min-height:120px;overflow-y:auto;padding:3px}
 #shopPanel .row{display:flex;align-items:center;gap:8px;padding:3px 6px;cursor:pointer;border:1px solid transparent}
-#shopPanel .row:hover{background:#1c150f}
+#shopPanel .row:hover,#shopPanel .row.sel{background:#1c150f}
+.touch #shopPanel .row.sel{border-color:var(--goldDark)}
 #shopPanel .row .ic{width:28px;height:28px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
 #shopPanel .row .ic img{max-width:28px;max-height:28px;object-fit:contain}
 #shopPanel .row .nm{flex:1;font-size:7px;line-height:1.6}
@@ -188,7 +192,7 @@ img{image-rendering:pixelated}
 #snd.off,#snd.off:hover{opacity:0;pointer-events:none}
 
 /* the control bar (D1's control panel): buttons, life orb, belt and experience, skill and spell, mana orb, buttons */
-#bar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);height:var(--bar);display:flex;align-items:center;gap:10px;padding:0 10px;pointer-events:auto}
+#bar{position:fixed;left:50%;bottom:var(--safeB);transform:translateX(-50%) scale(var(--barZoom));transform-origin:50% 100%;height:100px;display:flex;align-items:center;gap:10px;padding:0 10px;pointer-events:auto}
 #bar .btns{display:flex;flex-direction:column;gap:6px;width:76px}
 #bar .btns .btn{position:relative;font-size:9px;padding:4px 0}
 #bar .badge{position:absolute;right:-7px;top:-7px;width:16px;height:16px;font-family:var(--pix);font-size:9px;line-height:16px;color:#1a1008;background:var(--goldHi);
@@ -211,6 +215,54 @@ img{image-rendering:pixelated}
 .action .sweep{position:absolute;inset:0}
 #readied.low img{filter:grayscale(1) brightness(.5)}
 #readied.shield{box-shadow:inset 2px 2px 0 #000,0 0 0 1px var(--blue),0 0 12px 2px #3a6ad8}
+
+/* ---------- touch screens (ui/touch.ts sets html.touch) ---------- */
+.touch .key,.touch .panelFoot.keys{display:none}
+/* the floating stick: resting faintly at the bottom left, under the finger while steering */
+#stick{position:fixed;left:calc(var(--edge) + 16px);bottom:calc(var(--pbot) + 8px);width:120px;height:120px;border-radius:50%;pointer-events:none;opacity:.3;
+  border:2px solid rgba(226,189,106,.55);background:radial-gradient(circle,rgba(0,0,0,.15) 40%,rgba(0,0,0,.4) 70%);box-shadow:0 0 0 1px #000}
+#stick.on{opacity:.85;transform:translate(-50%,-50%)}
+#stick div{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#6a5a40,#2a2016 70%);box-shadow:0 0 0 2px #a8823a,0 0 0 3px #000,0 4px 10px rgba(0,0,0,.6)}
+/* thumb buttons, bottom right: attack, with skill, spell and pick up around it */
+#touchBtns{position:fixed;right:var(--edge);bottom:calc(var(--pbot) + 4px);width:190px;height:190px;pointer-events:none}
+.tBtn{position:absolute;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+  pointer-events:auto;touch-action:none;user-select:none;background:rgba(11,9,8,.72);color:var(--gold);font-size:9px;line-height:1.25;text-shadow:0 1px 0 #000}
+.tBtn img{pointer-events:none;border-radius:50%}
+.tBtn .sweep{position:absolute;inset:0;border-radius:50%}
+.tBtn:active,.tBtn.down{background:rgba(60,44,22,.85);box-shadow:inset 2px 2px 0 #000,0 0 0 1px var(--gold),0 0 0 2px #000,0 0 14px 2px rgba(232,170,70,.5)}
+#tAtk{right:0;bottom:0;width:92px;height:92px;font-size:12px;color:var(--goldHi)}
+#tSkill{right:104px;bottom:4px}
+#tCast{right:86px;bottom:78px}
+#tCast.low img{filter:grayscale(1) brightness(.5)}
+#tCast.none{color:var(--muted)}
+#tGrab{right:12px;bottom:106px;opacity:.45}
+#tGrab.ready{opacity:1;color:var(--goldHi);box-shadow:inset 2px 2px 0 #000,0 0 0 1px var(--gold),0 0 0 2px #000,0 0 12px 2px rgba(232,170,70,.55)}
+
+/* ---------- small screens ---------- */
+/* narrow portrait: the control bar wraps, belt and experience above the orbs, and scales to fit (Hud.tsx) */
+@media (orientation:portrait) and (max-width:760px){
+  #bar{flex-wrap:wrap;justify-content:center;width:560px;height:auto;padding:12px 10px 16px;row-gap:16px}
+  #bar .mid{order:-1;flex-basis:100%;align-items:center}
+  #xp{width:277px}
+}
+/* no room for two columns of panels: one centred column; a pair (stash or shop and inventory, sheet and inventory) stacks */
+@media (max-width:760px){
+  .panel.side{left:50%;right:auto;transform:translateX(-50%);width:min(var(--pw),calc(100vw - 2 * var(--edge)))}
+  body:has(.panel.side.left):has(.panel.side.right){--half:calc((100dvh - var(--ptop) - var(--pbot) - 6px) / 2)}
+  body:has(.panel.side.left):has(.panel.side.right) .panel.side{height:var(--half)}
+  body:has(.panel.side.left):has(.panel.side.right) .panel.side.right{top:calc(var(--ptop) + var(--half) + 6px)}
+  #toast{font-size:18px;white-space:normal;width:94vw}
+  #paused{display:none}
+}
+@media (max-width:600px){
+  #gameMenu .cols,.dialog .cols{grid-template-columns:1fr}
+  #gameMenu .sep{display:none}
+}
+/* short screens (a phone on its side): panel bodies need every row; the key list stays in the menu */
+@media (max-height:500px){
+  .panelFoot{display:none}
+}
 
 /* world labels and numbers */
 .groundLabel{position:fixed;transform:translate(-50%,-100%);font-size:8px;padding:3px 5px 2px;background:rgba(8,6,5,.78);box-shadow:0 0 0 1px #3a2c16;white-space:nowrap;pointer-events:none}

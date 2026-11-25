@@ -5,6 +5,7 @@ import { heroManaCost } from '../actors/spells';
 import { CLASS } from '../rules/classes';
 import { CLASS_SKILL, SKILLS } from '../rules/skills';
 import { MAX_LEVEL, xpForLevel } from '../rules/xp';
+import { nearestPickup } from '../world/groundItems';
 import { hud, isOpen, sheet } from './store';
 
 /** Copies game state into HUD signals; signals skip unchanged values. */
@@ -30,6 +31,7 @@ export function syncHud(): void {
   if (h.inv.belt.some((it, i) => it !== hud.belt.value[i])) hud.belt.value = [...h.inv.belt];
   hud.key.value = h.key;
   hud.manual.value = manualActive();
+  hud.canPickup.value = !!nearestPickup();
   // The bar shows the boss, else an aware elite leader nearby (SPEC §8.4, §9).
   const boss = L.monsters.find(m => m.boss && !m.dead && m.aware)
     ?? L.monsters.find(m => m.elite?.leader && !m.dead && m.aware && Math.hypot(m.x - h.x, m.z - h.z) < 14);

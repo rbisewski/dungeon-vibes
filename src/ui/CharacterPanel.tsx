@@ -3,6 +3,7 @@ import { ATTRS, CLASS, type Attr } from '../rules/classes';
 import { closePanels, spendPoint } from './actions';
 import { Field, Panel } from './Panel';
 import { isOpen, sheet } from './store';
+import { touchUi } from './touch';
 
 const ATTR_NAME: Record<Attr, string> = { str: 'STRENGTH', int: 'INTELLIGENCE', dex: 'DEXTERITY', vit: 'VITALITY' };
 
@@ -25,7 +26,7 @@ export function CharacterPanel() {
   if (!s) return null;
   return (
     <Panel id="charPanel" side="left" title={s.name} close={closePanels} closeKeys="C / Esc"
-      foot={<>C / ESC CLOSE{s.unspent > 0 && <> · UP / DOWN + ENTER SPEND</>}</>}>
+      foot={touchUi.value ? (s.unspent > 0 ? 'TAP + TO SPEND A POINT' : undefined) : <>C / ESC CLOSE{s.unspent > 0 && <> · UP / DOWN + ENTER SPEND</>}</>}>
       <div class="ident">
         <Field label="CLASS">{CLASS[s.cls].name.toUpperCase()}</Field>
         <Field label="LEVEL">{s.clvl}</Field>
