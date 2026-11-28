@@ -93,5 +93,8 @@ export function readInput(): InputState {
   return { mx: (ix - iy) * 0.7071, mz: (-ix - iy) * 0.7071, atk };
 }
 
-/** The player has control while they gave input in the last 4 s of game time; otherwise AUTO plays. */
-export const manualActive = (): boolean => G.now - lastInput < 4;
+/** Debug only: `?auto` in the URL lets AUTO play the hero whenever the player has left it alone for 4 s (SPEC §14). */
+export const AUTO_PLAY = new URLSearchParams(location.search).has('auto');
+
+/** The player has control, unless AUTO_PLAY is on and they gave no input in the last 4 s of game time. */
+export const manualActive = (): boolean => !AUTO_PLAY || G.now - lastInput < 4;

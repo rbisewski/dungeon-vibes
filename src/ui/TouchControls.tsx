@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { queueCast, queueSkill, setStick, setTouchAttack } from '../core/input';
-import { skillIcon, spellIcon } from '../art/itemIcons';
+import { potionIcon, skillIcon, spellIcon } from '../art/itemIcons';
+import { quickDrink } from './actions';
 import { pickupNearest } from '../world/groundItems';
 import { hud, openPanels } from './store';
 import { touchUi } from './touch';
@@ -78,9 +79,10 @@ function AttackButton() {
   );
 }
 
-/** Thumb buttons for a touch screen, bottom right: attack, class skill, readied spell and pick up. */
+/** Thumb buttons for a touch screen, bottom right: attack, class skill, readied spell, pick up and a healing potion. */
 function Buttons() {
   const sk = skillIcon(hud.skill.value), cd = hud.skillCd.value, id = hud.readied.value, sp = id ? spellIcon(id) : null;
+  const pot = hud.nextLife.value, pi = pot ? potionIcon(pot) : null;
   return (
     <div id="touchBtns">
       <AttackButton />
@@ -93,6 +95,10 @@ function Buttons() {
       </div>
       <div id="tGrab" class={'tBtn well disp' + (hud.canPickup.value ? ' ready' : '')} onPointerDown={pickupNearest}>
         PICK<br />UP
+      </div>
+      <div id="tHeal" class={'tBtn well' + (pi ? '' : ' none')} onPointerDown={() => quickDrink('life')}>
+        {pi && <img src={pi.src} width={pi.w * 2} height={pi.h * 2} alt="" draggable={false} />}
+        <span class="potCount">{hud.potLife.value}</span>
       </div>
     </div>
   );

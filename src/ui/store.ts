@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import type { Attrs, ClassId } from '../rules/classes';
 import type { Item } from '../rules/inventory';
+import type { PotionId } from '../rules/potions';
 import type { SpellId } from '../rules/spells';
 import type { SkillId } from '../rules/skills';
 
@@ -33,6 +34,11 @@ export const hud = {
   bossName: signal(''),
   /** Something on the ground is within reach of `E` (lights the touch PICK UP button). */
   canPickup: signal(false),
+  /** Life and mana potions carried (belt and backpack), counted on the touch orbs and potion button. */
+  potLife: signal(0),
+  potMana: signal(0),
+  /** The potion quick-drink would use for life, for the thumb button's icon. */
+  nextLife: signal<PotionId | null>(null),
 };
 
 /** Everything the character screen shows. */

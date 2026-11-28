@@ -49,6 +49,7 @@ const SKILL_ICON = Object.fromEntries((Object.keys(SKILL_DRAW) as SkillId[]).map
 
 export const spellIcon = (id: SpellId): Icon => SPELL_ICON[id];
 export const skillIcon = (id: SkillId): Icon => SKILL_ICON[id];
+export const potionIcon = (id: PotionId): Icon => POTION_ICON[id];
 
 export function itemIcon(it: Item): Icon {
   switch (it.kind) {

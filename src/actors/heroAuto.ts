@@ -41,18 +41,23 @@ function findPotion(h: Hero, pick: (p: PotionId) => boolean): DrinkSource | null
 }
 
 /**
- * AUTO potion choice (SPEC §14): below 50 % life drink a partial life potion (Healing, Rejuvenation), falling back to a
- * full one; below 20 % prefer a full life potion. A Mage also drinks mana below 25 % mana. The belt comes first, then
- * the backpack: a belt full of potions AUTO has no use for (mana, for a Warrior or Thief) must not hide healing.
+ * The potion to drink for life or mana. Life: a partial potion (Healing, Rejuvenation), falling back to a full one;
+ * below 20 % life a full one first. Mana: a pure mana potion first, then any with mana. The belt comes first, then the
+ * backpack: a belt full of potions of the other kind must not hide one. AUTO and the touch quick-drink use it.
  */
+export function bestPotion(h: Hero, need: 'life' | 'mana'): DrinkSource | null {
+  if (need === 'mana') return findPotion(h, p => POTIONS[p].mana === 'part' && POTIONS[p].life === 'none') ?? findPotion(h, p => POTIONS[p].mana !== 'none');
+  const full = findPotion(h, p => POTIONS[p].life === 'full'), part = findPotion(h, p => POTIONS[p].life === 'part');
+  return h.life < h.d.maxLife * .2 ? (full ?? part) : (part ?? full);
+}
+
+/** AUTO potion choice (SPEC §14): `bestPotion` for life below 50 % life; a Mage also drinks mana below 25 % mana. */
 export function autoDrink(h: Hero): DrinkSource | null {
-  const frac = h.life / h.d.maxLife;
-  if (frac < AUTO_DRINK_LIFE) {
-    const full = findPotion(h, p => POTIONS[p].life === 'full'), part = findPotion(h, p => POTIONS[p].life === 'part');
-    const src = frac < .2 ? (full ?? part) : (part ?? full);
+  if (h.life < h.d.maxLife * AUTO_DRINK_LIFE) {
+    const src = bestPotion(h, 'life');
     if (src) return src;
   }
-  if (h.stats.cls === 'mage' && h.mana < h.d.maxMana * .25) return findPotion(h, p => POTIONS[p].mana === 'part' && POTIONS[p].life === 'none') ?? findPotion(h, p => POTIONS[p].mana !== 'none');
+  if (h.stats.cls === 'mage' && h.mana < h.d.maxMana * .25) return bestPotion(h, 'mana');
   return null;
 }
 

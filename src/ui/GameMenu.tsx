@@ -9,7 +9,7 @@ import './pixel/frame';
 /** The key reference, shown only here (SPEC §10.8): the HUD keeps the screen clear. */
 const CONTROLS: readonly (readonly [string, string] | string)[] = [
   'IN THE DUNGEON',
-  ['WASD', 'MOVE (THE HERO PLAYS ITSELF WHEN LEFT ALONE)'],
+  ['WASD', 'MOVE'],
   ['SPACE', 'ATTACK'],
   ['Q', 'CAST THE READIED SPELL'],
   ['R', 'CLASS SKILL'],
@@ -30,12 +30,14 @@ const CONTROLS: readonly (readonly [string, string] | string)[] = [
 /** The same reference for a touch screen. */
 const TOUCH_CONTROLS: readonly (readonly [string, string] | string)[] = [
   'IN THE DUNGEON',
-  ['DRAG', 'MOVE: PUT A FINGER DOWN ANYWHERE AND STEER (THE HERO PLAYS ITSELF WHEN LEFT ALONE)'],
+  ['DRAG', 'MOVE: PUT A FINGER DOWN ANYWHERE AND STEER'],
   ['ATTACK', 'ATTACK, KEEP HOLDING TO KEEP SWINGING'],
   ['SPELL', 'CAST THE READIED SPELL'],
   ['SKILL', 'CLASS SKILL'],
   ['PICK UP', 'PICK UP (LIGHTS UP WHEN SOMETHING IS IN REACH)'],
-  ['BELT', 'TAP TO DRINK OR READ'],
+  ['POTION', 'DRINK THE BEST HEALING POTION (THE NUMBER IS HOW MANY YOU CARRY)'],
+  ['ORBS', 'TAP THE LIFE OR MANA ORB TO DRINK FOR IT'],
+  ['BELT', 'TAP TO DRINK OR READ, HOLD TO SEE WHAT IT IS'],
   'IN THE INVENTORY',
   ['TAP', 'TAKE OR PLACE AN ITEM'],
   ['HOLD', 'USE, EQUIP, OR SELL'],

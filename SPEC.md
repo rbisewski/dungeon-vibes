@@ -1257,7 +1257,7 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
   - the class skill and the readied spell;
   - the mana orb;
   - INV and SPELLS buttons.
-- **Top of the screen:** a plaque with gold, kills and depth (and the key) at the top left. At the top right, a plaque with AUTO or YOU and "ESC MENU".
+- **Top of the screen:** a plaque with gold, kills and depth (and the key) at the top left. At the top right, a plaque with "ESC MENU" (not on touch screens), and AUTO or YOU when the `?auto` debug flag is on (§14).
 - **Key reference:** [USER] it is shown only in the Esc menu, beside the menu entries, grouped as dungeon, panels and inventory.
 - **Menus:**
   - Title screen and class select: the logo over the town, then one framed dialog with two boxes.
@@ -1274,9 +1274,10 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
 - **Detection:** `ui/touch.ts` follows the last pointer used (starting from `(hover: none)`) and sets `html.touch`. A hybrid laptop switches back on the next mouse press.
 - **On-screen controls** (`ui/TouchControls.tsx`), shown on touch while no panel is open:
   - **Floating stick:** a finger put down anywhere on the game view steers from that point; past the 56 px rim the stick's base follows the finger. Below 18 % deflection the hero stands still; from 60 % on he runs at full speed. Between touches a faint stick rests at the bottom left.
-  - **Thumb buttons** at the bottom right: ATTACK (held = keeps swinging, like held Space), the class skill with its cooldown sweep, the readied spell (greyed without mana), and PICK UP (lit while something is within reach of `E`).
-  - These go through `core/input.ts` like the keyboard, so they take control from AUTO.
-- **Gestures:** a tap is a left-click; a hold (420 ms, cancelled by a drag so lists still scroll) is a right-click: use, equip, sell, send across, unequip. The browser's own long-press menu is suppressed. A belt tap drinks or reads; with the inventory open it moves items and a hold drinks. In a shop the first tap shows a ware and a second tap buys it.
+  - **Thumb buttons** at the bottom right: ATTACK (held = keeps swinging, like held Space), the class skill with its cooldown sweep, the readied spell (greyed without mana), PICK UP (lit while something is within reach of `E`), and a healing POTION showing the potion it will use and how many life potions are carried.
+  - These go through `core/input.ts` like the keyboard, so with the `?auto` debug flag (§14) movement, attack, skill and spell take control from AUTO; drinking does not (as with the belt).
+- **Potions:** the POTION button and a tap on the life or mana orb drink the potion `bestPotion` picks for that need (the same choice AUTO makes: partial before full, full first below 20 % life; pure mana before Rejuvenation), from the belt first, then the backpack. A tap at full life or mana, or during the drink animation, drinks nothing, so a stray tap does not waste a potion. Badges on the orbs count the life and mana potions carried. Belt slots grow to 40 px.
+- **Gestures:** a tap is a left-click; a hold (420 ms, cancelled by a drag so lists still scroll) is a right-click: use, equip, sell, send across, unequip. The browser's own long-press menu is suppressed. A belt tap drinks or reads and a hold names the item; with the inventory open a tap moves items and a hold drinks. In a shop the first tap shows a ware and a second tap buys it.
 - **Wording:** footers, description hints, the Esc menu's control list and the sound prompt name taps and holds instead of keys; keyboard-only footers (title, class select, menu) and the key digits are hidden.
 - **Small screens:**
   - The control bar scales down to fit the width (and heights under 430 px); `--bar` tracks its height on screen. In narrow portrait it wraps, belt and experience above the orbs.
@@ -1557,6 +1558,8 @@ D1's town has four shopkeepers, plus Wirt. They sell, buy and identify; Griswold
 ---
 
 ## 14. AUTO mode
+
+**Off by default [USER]:** the hero never plays itself. AUTO is kept as a debug tool: opening the game with `?auto` in the URL (e.g. `http://localhost:5173/?auto`) brings back the old behaviour, where AUTO takes over after 4 s without input and the top-right plaque shows AUTO or YOU (`AUTO_PLAY` in `core/input.ts`). Everything below describes AUTO with the flag on.
 
 AUTO keeps playing well and never makes the player's decisions.
 

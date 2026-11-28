@@ -6,6 +6,9 @@ import { CLASS } from '../rules/classes';
 import { CLASS_SKILL, SKILLS } from '../rules/skills';
 import { MAX_LEVEL, xpForLevel } from '../rules/xp';
 import { nearestPickup } from '../world/groundItems';
+import { bestPotion } from '../actors/heroAuto';
+import { countPotions } from '../rules/inventory';
+import { POTIONS } from '../rules/potions';
 import { hud, isOpen, sheet } from './store';
 
 /** Copies game state into HUD signals; signals skip unchanged values. */
@@ -32,6 +35,10 @@ export function syncHud(): void {
   hud.key.value = h.key;
   hud.manual.value = manualActive();
   hud.canPickup.value = !!nearestPickup();
+  hud.potLife.value = countPotions(h.inv, p => POTIONS[p].life !== 'none');
+  hud.potMana.value = countPotions(h.inv, p => POTIONS[p].mana !== 'none');
+  const next = bestPotion(h, 'life'), nextIt = next && ('belt' in next ? h.inv.belt[next.belt] : next.pack);
+  hud.nextLife.value = nextIt?.kind === 'potion' ? nextIt.potion : null;
   // The bar shows the boss, else an aware elite leader nearby (SPEC §8.4, §9).
   const boss = L.monsters.find(m => m.boss && !m.dead && m.aware)
     ?? L.monsters.find(m => m.elite?.leader && !m.dead && m.aware && Math.hypot(m.x - h.x, m.z - h.z) < 14);

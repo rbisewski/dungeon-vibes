@@ -16,6 +16,7 @@ import {
 } from '../rules/inventory';
 import { pickupNearest, spawnItem } from '../world/groundItems';
 import { heroManaCost, startCast } from '../actors/spells';
+import { bestPotion } from '../actors/heroAuto';
 import { canLearn, learnReq, MAX_SLVL, scrollReq, SPELLS, type SpellId } from '../rules/spells';
 import { sellPrice } from '../rules/prices';
 import { buys, PEDDLER_LOOK, SAGE_FEE, type MerchantId } from '../rules/shops';
@@ -430,3 +431,24 @@ export function beltClick(slot: number, button: 'left' | 'right'): void {
   }
 }
 
+/**
+ * Touch quick-drink (life or mana orb, the thumb potion button): drinks `bestPotion` for that need from the belt or
+ * backpack. Refused while full or mid-drink, so a stray tap does not waste a potion.
+ */
+export function quickDrink(need: 'life' | 'mana'): void {
+  const h = G.hero;
+  if (G.paused || h.dead || h.descend > 0 || h.drink > 0) return;
+  if (need === 'life' ? h.life >= h.d.maxLife : h.mana >= h.d.maxMana) { toast(need === 'life' ? 'LIFE IS FULL' : 'MANA IS FULL'); return; }
+  const src = bestPotion(h, need);
+  if (!src) { SFX.fizzle(); toast(need === 'life' ? 'NO HEALING POTIONS' : 'NO MANA POTIONS'); return; }
+  if ('belt' in src) { queueBelt(src.belt); return; }
+  removeFromGrid(h.inv.pack, src.pack);
+  if (src.pack.kind === 'potion') drinkPotion(src.pack.potion);
+  changed();
+}
+
+/** Touch hold on a belt slot (inventory closed): names what is in it instead of using it. */
+export function beltInfo(slot: number): void {
+  const it = G.hero.inv.belt[slot];
+  if (it) toast(itemName(it).toUpperCase(), `TAP TO ${it.kind === 'scroll' ? 'READ' : 'DRINK'}`);
+}

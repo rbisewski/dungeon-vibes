@@ -225,7 +225,7 @@ img{image-rendering:pixelated}
 #stick div{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
   background:radial-gradient(circle at 40% 35%,#6a5a40,#2a2016 70%);box-shadow:0 0 0 2px #a8823a,0 0 0 3px #000,0 4px 10px rgba(0,0,0,.6)}
 /* thumb buttons, bottom right: attack, with skill, spell and pick up around it */
-#touchBtns{position:fixed;right:var(--edge);bottom:calc(var(--pbot) + 4px);width:190px;height:190px;pointer-events:none}
+#touchBtns{position:fixed;right:var(--edge);bottom:calc(var(--pbot) + 4px);width:220px;height:190px;pointer-events:none}
 .tBtn{position:absolute;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
   pointer-events:auto;touch-action:none;user-select:none;background:rgba(11,9,8,.72);color:var(--gold);font-size:9px;line-height:1.25;text-shadow:0 1px 0 #000}
 .tBtn img{pointer-events:none;border-radius:50%}
@@ -238,6 +238,16 @@ img{image-rendering:pixelated}
 #tCast.none{color:var(--muted)}
 #tGrab{right:12px;bottom:106px;opacity:.45}
 #tGrab.ready{opacity:1;color:var(--goldHi);box-shadow:inset 2px 2px 0 #000,0 0 0 1px var(--gold),0 0 0 2px #000,0 0 12px 2px rgba(232,170,70,.55)}
+#tHeal{right:156px;bottom:64px}
+#tHeal.none{opacity:.45}
+/* potions: counts on the orbs and the heal button, bigger belt slots, a glow under the finger */
+.potCount{display:none;position:absolute;right:-4px;bottom:-2px;min-width:20px;padding:4px 4px 3px;border-radius:9px;font-family:var(--pix);font-size:8px;line-height:1;
+  text-align:center;color:var(--white);background:#1a120a;box-shadow:0 0 0 1px var(--goldDim),0 0 0 2px #000;pointer-events:none}
+.potCount.none,.tBtn.none .potCount{color:var(--red)}
+.touch .potCount{display:block}
+.touch .socket:active canvas{filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,220,160,.6))}
+.touch #belt .slot{width:40px;height:40px}
+.touch #belt .slot:active{box-shadow:inset 2px 2px 0 #000,0 0 0 1px var(--gold),0 0 0 2px #000,0 0 10px 2px rgba(232,170,70,.55)}
 
 /* ---------- small screens ---------- */
 /* narrow portrait: the control bar wraps, belt and experience above the orbs, and scales to fit (Hud.tsx) */
@@ -245,6 +255,7 @@ img{image-rendering:pixelated}
   #bar{flex-wrap:wrap;justify-content:center;width:560px;height:auto;padding:12px 10px 16px;row-gap:16px}
   #bar .mid{order:-1;flex-basis:100%;align-items:center}
   #xp{width:277px}
+  .touch #xp{width:341px}
 }
 /* no room for two columns of panels: one centred column; a pair (stash or shop and inventory, sheet and inventory) stacks */
 @media (max-width:760px){
