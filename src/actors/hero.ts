@@ -40,7 +40,7 @@ export function createHero(cls: ClassId, name: string): Hero {
     dead: false, deadT: 0, descend: 0,
     stuckT: 0, stuck: 0, sx: 0, sz: 0, unstickT: 0, ux: 0, uz: 0, killsAtGoal: 0, waitTrap: false,
     spells: Object.fromEntries(kit.spells), readied: kit.spells[0]?.[0] ?? null, hotkeys: [null, null, null, null], cast: null, manaShield: false,
-    shieldFx: null as unknown as THREE.Sprite, name, skillCd: 0, heldKind: 'bare', onExit: null, stairsT: 0, slowT: 0, poisonT: 0, lifeDrain: 0,
+    shieldFx: null as unknown as THREE.Sprite, name, skillCd: 0, held: null, shield: null, dress: null, onExit: null, stairsT: 0, slowT: 0, poisonT: 0, lifeDrain: 0,
   };
   h.shieldFx = glowSprite(0x4a7aff, 2.4, h.root, 0, 1, 0);
   h.shieldFx.visible = false;

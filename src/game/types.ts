@@ -9,7 +9,7 @@ import type { CharState, Derived } from '../rules/stats';
 import type { Progress } from '../rules/xp';
 import type { EquipSlot, Inventory, Item } from '../rules/inventory';
 import type { SpellId } from '../rules/spells';
-import type { WeaponKind } from '../rules/classes';
+import type { BodyId, ShieldId, WeaponId } from '../rules/bases';
 
 export type HeroStats = CharState & Progress;
 
@@ -139,7 +139,7 @@ export interface EggParts extends ModelBase { sac: THREE.Mesh }
 
 export interface HeroParts {
   root: THREE.Group; body: THREE.Group; legs: THREE.Group[]; torso: THREE.Group; cloak: THREE.Group; head: THREE.Group;
-  shR: THREE.Group; armR: THREE.Group; sword: THREE.Group; shL: THREE.Group; armL: THREE.Group; torch: THREE.Group;
+  shR: THREE.Group; armR: THREE.Group; sword: THREE.Group; shL: THREE.Group; armL: THREE.Group; armLMesh: THREE.Group; shieldMount: THREE.Group; torch: THREE.Group;
   flameAnchor: THREE.Object3D; trail: THREE.Mesh;
   /** The hero's materials (see the modelling kit); `flashMats` is its live material list. */
   skin: Skin;
@@ -253,8 +253,10 @@ export interface Hero extends HeroParts {
   name: string;
   /** Class skill cooldown (s). */
   skillCd: number;
-  /** Weapon kind whose mesh the hero holds (the equipped weapon, usable or not). */
-  heldKind: WeaponKind;
+  /** Weapon and shield the model holds, and body armour it wears (the equipped ones, usable or not; null: none). */
+  held: WeaponId | null;
+  shield: ShieldId | null;
+  dress: BodyId | null;
   /** The exit the hero stood on last step (null: none), and for how long (AUTO leaves 2 s after a warning). */
   onExit: Exit | null;
   stairsT: number;

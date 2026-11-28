@@ -13,7 +13,7 @@ export type Base = WeaponBase | ArmorBase | JewelryBase;
 
 const W = (name: string, wk: WeaponBase['wk'], w: number, h: number, dmg: [number, number], qlvl: number, req: Req = {}, twoHanded = false): WeaponBase =>
   ({ kind: 'weapon', name, wk, w, h, dmg, qlvl, req, twoHanded });
-const A = (name: string, slot: ArmorSlot, w: number, h: number, ac: [number, number], qlvl: number, req: Req = {}): ArmorBase =>
+const A = <S extends ArmorSlot>(name: string, slot: S, w: number, h: number, ac: [number, number], qlvl: number, req: Req = {}): ArmorBase & { slot: S } =>
   ({ kind: 'armor', name, slot, w, h, ac, qlvl, req });
 const J = (name: string, slot: JewelryBase['slot'], qlvl: number): JewelryBase => ({ kind: 'jewelry', name, slot, w: 1, h: 1, qlvl, req: {} });
 
@@ -99,4 +99,9 @@ export const BASES = {
 
 export type BaseId = keyof typeof BASES;
 export const BASE_IDS = Object.keys(BASES) as BaseId[];
+/** Body armour bases (each has a look on the hero, SPEC §10.5). */
+export type BodyId = { [K in BaseId]: (typeof BASES)[K] extends { slot: 'body' } ? K : never }[BaseId];
+/** Weapon bases and shield bases (each has a look on the hero, SPEC §10.5). */
+export type WeaponId = { [K in BaseId]: (typeof BASES)[K] extends { kind: 'weapon' } ? K : never }[BaseId];
+export type ShieldId = { [K in BaseId]: (typeof BASES)[K] extends { slot: 'shield' } ? K : never }[BaseId];
 export const base = (id: BaseId): Base => BASES[id];

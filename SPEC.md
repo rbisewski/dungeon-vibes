@@ -1122,12 +1122,12 @@ Mini-bosses appear on depths 5, 10, 15, 20, … This replaces the current `depth
 **Class models (required with Phase 6):** each class has its own procedural hero model (§3.1), built like `buildHero` (L1138). Each model has the same rig: `armR`, `shR`, `torso`, a weapon anchor, and a `flameAnchor`. That way `updateHero` and the attack and drink animations work unchanged.
 
 **Weapon meshes (required):**
-- Sword, axe, club, staff, and bow each have a mesh, attached to the weapon anchor.
+- Every weapon base has its own mesh, attached to the weapon anchor (see Weapons below).
 - Bow attacks use a draw-and-release pose instead of the swing arc. They do not show `trailMat`.
 
 **Stretch:**
 - A helm mesh is shown when a helm is equipped.
-- A shield mesh is shown when a shield is equipped.
+- ~~A shield mesh is shown when a shield is equipped.~~ Done: see Shields below.
 - The `trailMat` colour follows the weapon's quality: blue for magic, gold for unique.
 
 **As reworked after Phase 12 [USER: "more detailed and higher quality" models; design OURS]**
@@ -1141,10 +1141,22 @@ Mini-bosses appear on depths 5, 10, 15, 20, … This replaces the current `depth
 - **Rigs unchanged:** every rig keeps its joints and pivots, so all animations are unchanged. The humanoid jaw is now a group; the zombie's head sits forward on a hunched neck.
 - **Heroes:**
   - Shared by all classes: a shaped torso, belt and buckle, boots, a cloak with folds and a clasp, faces with nose, ears and brows, and hands.
-  - **Warrior:** breastplate with a ridge, layered pauldrons, faulds, gorget, greaves, a nasal helm with cheek guards, and a red tabard with a gold border.
-  - **Thief:** laced leather jerkin, chest strap, pouches, a dagger at the hip, wrapped shins, a hood with a mask, and a quiver with fletched arrows.
+  - **Warrior:** a blue-grey padded tunic, a nasal helm with cheek guards, and a red tabard with a gold border.
+  - **Thief:** a dark green tunic with laces, chest strap, pouches, a dagger at the hip, wrapped shins, a hood with a mask, and a quiver with fletched arrows.
   - **Mage:** robe to the floor with gold hem and trim, sash, mantle, flared sleeves, beard, and a tall bent hat with band and buckle.
-  - **Weapons:** a sword with fuller and curved guard, a crescent axe, a flanged mace, a staff with a clawed crystal head, and a bow with tapered limbs.
+  - **Body armour** [USER: "when the player equips … armor … this shows up on the player-character"; looks OURS]: the equipped body armour (usable or not) is laid over the class clothes (`actors/models/heroArmor.ts`, one look per body-armour base, colours after the inventory icons). The class gear stays on top: belt, tabard, strap, pouches and quiver move out over the armour, and the Mage's robe narrows under an armour skirt. The legs, torso, arms and cloak are rebuilt when it changes; parts are cached per class and armour.
+    - **Cloth:** Rags (torn brown tunic, ragged hem, patch, rope belt), Cape (green shoulder cape and a green cloak), Cloak (a long grey cloak with a hood), Robe (purple robe to the floor, gold trim, red sash, flared sleeves), Quilted Armor (bulky cream tunic with stitched bands, padded sleeves).
+    - **Leather:** Leather Armor (tan, laced front, hip flaps), Hard Leather Armor (dark, tan bands and shoulder cops, a strip skirt), Studded Leather Armor (dark, rows of steel studs).
+    - **Mail:** Ring Mail (leather sewn with steel rings), Chain Mail (grey mail shirt to mid-thigh, mail sleeves), Scale Mail (rows of steel scales, shoulder cops), Splint Mail (vertical steel splints on dark leather, splinted vambraces and shins).
+    - **Plate:** Breast Plate (a steel breastplate on straps over leather, linen sleeves); Plate Mail, Field Plate, Gothic Plate and Full Plate Mail add pauldrons, faulds, gorget, vambraces, gauntlets, cuisses, knee cops, greaves and sabatons over mail or leather: Field Plate in dark iron with bronze trim, Gothic Plate fluted with gold trim and spiked pauldrons and sabatons, Full Plate Mail with gold trim, the largest pauldrons and a ruby.
+    - Without body armour the hero wears only the class clothes; heroes start without any (D1).
+  - **Weapons** [USER: weapons and shields show on the hero; looks OURS]: one look per weapon base (`actors/models/heroGear.ts`), shown for the equipped weapon (usable or not) and swapped when it changes.
+    - **Swords** grow from the short Dagger to the Great Sword's long blade, guard and two-hand grip. The Sabre is curved with a knuckle bow, the Falchion widens toward a clipped tip, the Scimitar is strongly curved with a gold guard, the Long Sword has a fuller and curved gold guard, the Broad Sword is wide, and the Bastard Sword has a long grip and ringed guard.
+    - **Axes:** a small bearded axe, crescent axes growing with the Large Axe, a squared Broad Axe on dark wood, a double-bitted Battle Axe, and the Great Axe double-bitted on a long dark haft with a top spike.
+    - **Clubs:** a knobbly wooden Club, the flanged Mace, a spiked Morning Star, a War Hammer with a back spike, a Flail's chain and spiked ball, and a Maul's iron block on a long haft.
+    - **Staves:** a plain Short Staff with a knob, a Long Staff with an iron cap and bands, a Composite Staff in dark wood ringed with gold and topped with a glowing ruby, an iron-shod Quarter Staff, and the War Staff's clawed glowing crystal.
+    - **Bows** grow in length; composite and battle bows are recurved with bone or steel tips, war bows are red- or black-lacquered with gold fittings.
+  - **Shields** (one per shield base): the equipped shield (usable or not) is carried upright on the torch arm's side, facing forward and out. The hand keeps the torch, which is the hero's light; the mount turns back against the raised arm, so the shield stays upright and sways with it. Buckler (small steel, riveted rim, boss), Small Shield (round planked wood, iron rim), Large Shield (heater in wood with an iron rim and cross), Kite Shield (red with a gold rim and cross), Tower Shield (tall wood with three iron bands), Gothic Shield (pointed steel, fluted, gold rim and centre, a sapphire).
 - **Monsters:**
   - **Undead:** skeletons have a pelvis, spine, rib cage, sternum, clavicles, shoulder blades, a skull with sockets, cheekbones and teeth, a jaw, and fingers. The skeleton carries a loincloth, a notched rusty sword and a round shield; the archer a hood, bow and quiver.
   - **Bone Warden:** breastplate, spiked pauldrons, a horned helm, a fauld skirt and a great axe.
