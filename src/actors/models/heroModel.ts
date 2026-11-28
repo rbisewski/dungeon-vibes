@@ -12,10 +12,10 @@ import { GEO, glowSprite } from '../../render/geometry';
 import { trailMat } from '../../render/materials';
 import { scene } from '../../render/renderer';
 import type { HeroParts } from '../../game/types';
-import type { BodyId, ShieldId, WeaponId } from '../../rules/bases';
+import type { BodyId, HelmId, ShieldId, WeaponId } from '../../rules/bases';
 import type { ClassId } from '../../rules/classes';
 import { SHIELDS, WEAPONS } from './heroGear';
-import { both, CHEST, DEPTH, DRESS, HIPS, NO_DRESS, type Dress } from './heroArmor';
+import { both, CHEST, DEPTH, DRESS, HELMS, HIPS, NO_DRESS, type Dress, type HelmLook } from './heroArmor';
 import { part, Skin, type Kit, type V2, type V3 } from './kit';
 
 /** Class colours: the cloak, trousers, the shirt or robe worn under any armour, hair and skin. */
@@ -124,7 +124,11 @@ function cloakPart(k: Kit, cls: ClassId, d: Dress): void {
   k.limb('gold', [-.1, 0, .105 * f], [.1, 0, .105 * f], .007, .007, { caps: false, seg: 4 });
 }
 
-function headPart(k: Kit, cls: ClassId): void {
+/**
+ * Face, the class's hair and beard, and either the equipped helm or the class's own headgear: the Thief's hood and
+ * the Mage's hat (the Warrior has none). Hair shows on a bare head and under an open helm (a crown).
+ */
+function headPart(k: Kit, cls: ClassId, helm: HelmLook | null): void {
   // face: cheeks, jaw, nose, ears, brows and eyes
   k.ball('skin', [0, -.012, .035], [.1, .118, .1], { seg: 16 });
   k.ball('skin', [0, -.07, .07], [.07, .05, .06], { seg: 12 });
@@ -134,39 +138,42 @@ function headPart(k: Kit, cls: ClassId): void {
     k.ball('dark', [s * .038, .012, .126], .014, { seg: 6 });
     k.box('hair', [.045, .012, .014], { at: [s * .04, .042, .125], rot: [0, 0, s * .2], r: .004 });
   });
+  const hair = (): void => { k.ball('hair', [0, .035, -.005], [.112, .1, .115], { seg: 14 }); };
   if (cls === 'warrior') {
+    // short beard and moustache; cropped hair
     k.ball('hair', [0, -.075, .085], [.078, .062, .05], { seg: 12 });
     k.box('hair', [.08, .016, .02], { at: [0, -.04, .135], r: .007 });
-    k.lathe('steel', [[.158, -.02], [.155, .04], [.14, .1], [.105, .148], [.055, .17], [0, .176]], { seg: 18 });
-    k.ring('steel', .157, .014, { at: [0, -.015, 0], rot: [PI / 2, 0, 0], seg: 5 });
-    k.tube('steel', [[0, .17, .02], [0, .12, .12], [0, .03, .155]], .012, { seg: 5 });
-    k.box('steel', [.026, .11, .022], { at: [0, -.03, .16], r: .008 });
-    both(s => {
-      k.plate('steel', [[0, 0], [.05, .01], [.05, -.08], [.015, -.11], [0, -.09]], .014, { at: [s * .125, -.01, .07], rot: [0, s * (PI / 2 - .5), 0] });
-      k.ball('gold', [s * .12, .0, .1], .011, { seg: 6 });
-    });
+    if (!helm || helm.open) hair();
   } else if (cls === 'thief') {
-    k.ball('cloak', [0, .015, -.02], [.172, .182, .175], { seg: 16, fade: .2 });
-    k.ball('dark', [0, -.01, .085], [.115, .13, .06], { seg: 14 });
-    k.ring('cloak', .115, .026, { at: [0, -.008, .1], scale: [1, 1.12, 1], seg: 6 });
-    k.ball('skin', [0, .0, .102], [.08, .085, .045], { seg: 12 });
-    both(s => k.ball('dark', [s * .036, .015, .14], .012, { seg: 6 }));
+    // the mask over the lower face; the hood unless a helm is worn
     k.ball('dark', [0, -.055, .116], [.086, .055, .052], { seg: 12 });
-    k.tube('cloak', [[0, .12, -.1], [0, .06, -.2], [0, -.06, -.26], [0, -.18, -.27]], t => .06 * (1 - t) + .01, { seg: 8 });
+    if (helm) { if (helm.open) hair(); }
+    else {
+      k.ball('cloak', [0, .015, -.02], [.172, .182, .175], { seg: 16, fade: .2 });
+      k.ball('dark', [0, -.01, .085], [.115, .13, .06], { seg: 14 });
+      k.ring('cloak', .115, .026, { at: [0, -.008, .1], scale: [1, 1.12, 1], seg: 6 });
+      k.ball('skin', [0, .0, .102], [.08, .085, .045], { seg: 12 });
+      both(s => k.ball('dark', [s * .036, .015, .14], .012, { seg: 6 }));
+      k.tube('cloak', [[0, .12, -.1], [0, .06, -.2], [0, -.06, -.26], [0, -.18, -.27]], t => .06 * (1 - t) + .01, { seg: 8 });
+    }
   } else {
-    // long white beard and moustache, bushy brows, the tall bent hat with a band and buckle
+    // long white beard and moustache, bushy brows; the tall bent hat with a band and buckle unless a helm is worn
     k.tube('hair', [[0, -.06, .1], [0, -.14, .13], [0, -.24, .13], [.01, -.34, .11]], t => .062 * (1 - t) + .008, { seg: 10 });
     both(s => {
       k.tube('hair', [[0, -.035, .14], [s * .04, -.05, .135], [s * .07, -.09, .11]], .015, { seg: 5 });
       k.ball('hair', [s * .105, -.02, -.02], [.04, .07, .07], { seg: 10 });
       k.box('hair', [.05, .02, .02], { at: [s * .04, .045, .126], rot: [0, 0, s * .3], r: .008 });
     });
-    k.lathe('cloak', [[0, .09], [.28, .085], [.3, .07], [.28, .06], [0, .07]], { seg: 22, fadeUp: -.15 });
-    k.tube('cloak', [[0, .08, -.01], [0, .26, -.03], [0, .42, -.1], [.02, .52, -.2], [.04, .56, -.3]], t => .175 * (1 - t) ** 1.1 + .012, { seg: 14, segs: 20 });
-    k.lathe('gold', [[.172, .085], [.176, .1], [.166, .125], [.162, .13]], { seg: 18 });
-    k.box('gold', [.05, .05, .015], { at: [0, .105, .17], r: .006 });
-    k.ball('gold', [.04, .565, -.3], .022, { seg: 8 });
+    if (helm) { if (helm.open) hair(); }
+    else {
+      k.lathe('cloak', [[0, .09], [.28, .085], [.3, .07], [.28, .06], [0, .07]], { seg: 22, fadeUp: -.15 });
+      k.tube('cloak', [[0, .08, -.01], [0, .26, -.03], [0, .42, -.1], [.02, .52, -.2], [.04, .56, -.3]], t => .175 * (1 - t) ** 1.1 + .012, { seg: 14, segs: 20 });
+      k.lathe('gold', [[.172, .085], [.176, .1], [.166, .125], [.162, .13]], { seg: 18 });
+      k.box('gold', [.05, .05, .015], { at: [0, .105, .17], r: .006 });
+      k.ball('gold', [.04, .565, -.3], .022, { seg: 8 });
+    }
   }
+  helm?.make(k);
 }
 
 /**
@@ -245,7 +252,6 @@ export function buildHero(cls: ClassId): HeroParts {
   const torsoG = new THREE.Group(); torsoG.position.y = .5; body.add(torsoG);
   const cloak = new THREE.Group(); cloak.position.set(0, .5, 0); torsoG.add(cloak);
   const head = new THREE.Group(); head.position.y = .64; torsoG.add(head);
-  part(head, `hero:${cls}:head`, k => headPart(k, cls), M);
   // weapon arm (right, -x)
   const shR = new THREE.Group(); shR.position.set(-.24, .42, 0); torsoG.add(shR);
   const armR = new THREE.Group(); shR.add(armR);
@@ -271,6 +277,7 @@ export function buildHero(cls: ClassId): HeroParts {
   scene.add(root);
   const p: HeroParts = { root, body, legs: legs_, torso: torsoG, cloak, head, shR, armR, sword, shL, armL, armLMesh, shieldMount, torch, flameAnchor, trail, skin: M, flashMats: M.mats };
   dressHero(p, cls, null);
+  setHelm(p, cls, null);
   return p;
 }
 
@@ -306,4 +313,10 @@ export function setShield(p: HeroParts, id: ShieldId | null): void {
   const a = p.shieldMount;
   for (const c of [...a.children]) a.remove(c);
   if (id) part(a, `hs:${id}`, SHIELDS[id], p.skin);
+}
+
+/** Puts on helm `id` (null: none, the class headgear); the head is rebuilt for this class and helm (cached). */
+export function setHelm(p: HeroParts, cls: ClassId, id: HelmId | null): void {
+  for (const c of [...p.head.children]) if (c instanceof THREE.Mesh) p.head.remove(c);
+  part(p.head, `hero:${cls}:head:${id ?? 'none'}`, k => headPart(k, cls, id ? HELMS[id] : null), p.skin);
 }

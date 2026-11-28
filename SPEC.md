@@ -1126,7 +1126,7 @@ Mini-bosses appear on depths 5, 10, 15, 20, … This replaces the current `depth
 - Bow attacks use a draw-and-release pose instead of the swing arc. They do not show `trailMat`.
 
 **Stretch:**
-- A helm mesh is shown when a helm is equipped.
+- ~~A helm mesh is shown when a helm is equipped.~~ Done: see Helms below.
 - ~~A shield mesh is shown when a shield is equipped.~~ Done: see Shields below.
 - The `trailMat` colour follows the weapon's quality: blue for magic, gold for unique.
 
@@ -1141,7 +1141,7 @@ Mini-bosses appear on depths 5, 10, 15, 20, … This replaces the current `depth
 - **Rigs unchanged:** every rig keeps its joints and pivots, so all animations are unchanged. The humanoid jaw is now a group; the zombie's head sits forward on a hunched neck.
 - **Heroes:**
   - Shared by all classes: a shaped torso, belt and buckle, boots, a cloak with folds and a clasp, faces with nose, ears and brows, and hands.
-  - **Warrior:** a blue-grey padded tunic, a nasal helm with cheek guards, and a red tabard with a gold border.
+  - **Warrior:** a blue-grey padded tunic, cropped hair, a short beard and moustache, and a red tabard with a gold border.
   - **Thief:** a dark green tunic with laces, chest strap, pouches, a dagger at the hip, wrapped shins, a hood with a mask, and a quiver with fletched arrows.
   - **Mage:** robe to the floor with gold hem and trim, sash, mantle, flared sleeves, beard, and a tall bent hat with band and buckle.
   - **Body armour** [USER: "when the player equips … armor … this shows up on the player-character"; looks OURS]: the equipped body armour (usable or not) is laid over the class clothes (`actors/models/heroArmor.ts`, one look per body-armour base, colours after the inventory icons). The class gear stays on top: belt, tabard, strap, pouches and quiver move out over the armour, and the Mage's robe narrows under an armour skirt. The legs, torso, arms and cloak are rebuilt when it changes; parts are cached per class and armour.
@@ -1157,6 +1157,7 @@ Mini-bosses appear on depths 5, 10, 15, 20, … This replaces the current `depth
     - **Staves:** a plain Short Staff with a knob, a Long Staff with an iron cap and bands, a Composite Staff in dark wood ringed with gold and topped with a glowing ruby, an iron-shod Quarter Staff, and the War Staff's clawed glowing crystal.
     - **Bows** grow in length; composite and battle bows are recurved with bone or steel tips, war bows are red- or black-lacquered with gold fittings.
   - **Shields** (one per shield base): the equipped shield (usable or not) is carried upright on the torch arm's side, facing forward and out. The hand keeps the torch, which is the hero's light; the mount turns back against the raised arm, so the shield stays upright and sways with it. Buckler (small steel, riveted rim, boss), Small Shield (round planked wood, iron rim), Large Shield (heater in wood with an iron rim and cross), Kite Shield (red with a gold rim and cross), Tower Shield (tall wood with three iron bands), Gothic Shield (pointed steel, fluted, gold rim and centre, a sapphire).
+  - **Helms** (one per helm base, `HELMS` in `actors/models/heroArmor.ts`): the equipped helm (usable or not) replaces the class headgear, the Thief's hood and the Mage's hat; without one the Warrior is bare-headed. Beards and the Thief's mask stay, and an open crown shows the hair. The head is rebuilt per class and helm when it changes. Cap (leather with ear flaps and a stitched band), Skull Cap (close steel dome with a crest and riveted band), Helm (the nasal helm with cheek guards the Warrior used to wear), Full Helm (pointed visor with an eye slit and breaths, a flared neck guard), Crown (gold band with nine pearl-tipped points, a ruby and sapphires), Great Helm (flat-topped barrel with eye slits, breaths and a gold cross).
 - **Monsters:**
   - **Undead:** skeletons have a pelvis, spine, rib cage, sternum, clavicles, shoulder blades, a skull with sockets, cheekbones and teeth, a jaw, and fingers. The skeleton carries a loincloth, a notched rusty sword and a round shield; the archer a hood, bow and quiver.
   - **Bone Warden:** breastplate, spiked pauldrons, a horned helm, a fauld skirt and a great axe.

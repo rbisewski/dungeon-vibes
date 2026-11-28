@@ -4,8 +4,8 @@ import { G } from '../game/state';
 import type { Hero, Monster } from '../game/types';
 import { fxAdd } from '../render/particles';
 import { CLASS, KITS, type Attr, type ClassId } from '../rules/classes';
-import { type BodyId, type ShieldId, type WeaponId } from '../rules/bases';
-import { dressHero, setHeldWeapon, setShield } from './models/heroModel';
+import { type BodyId, type HelmId, type ShieldId, type WeaponId } from '../rules/bases';
+import { dressHero, setHeldWeapon, setHelm, setShield } from './models/heroModel';
 import { gear } from '../rules/gear';
 import { addItem, newEquip, newInventory, newPotion, putInGrid, takeFromBelt, type Inventory } from '../rules/inventory';
 import { potionEffect, type PotionId } from '../rules/potions';
@@ -26,13 +26,14 @@ export function recompute(h: Hero): void {
   h.d.maxLife = Math.max(1, h.d.maxLife - h.lifeDrain);
   h.dShown.maxLife = Math.max(1, h.dShown.maxLife - h.lifeDrain);
   h.gearOk = g.active;
-  // The model shows the equipped weapon, shield and body armour even when their requirements are unmet. Each slot
-  // only takes its own kind of item.
+  // The model shows the equipped weapon, shield, body armour and helm even when their requirements are unmet. Each
+  // slot only takes its own kind of item.
   const eq = h.inv.equip, held = (eq.weapon?.base ?? null) as WeaponId | null, shield = (eq.shield?.base ?? null) as ShieldId | null;
-  const dress = (eq.body?.base ?? null) as BodyId | null;
+  const dress = (eq.body?.base ?? null) as BodyId | null, helm = (eq.head?.base ?? null) as HelmId | null;
   if (held !== h.held) { h.held = held; setHeldWeapon(h, held); }
   if (shield !== h.shield) { h.shield = shield; setShield(h, shield); }
   if (dress !== h.dress) { h.dress = dress; dressHero(h, h.stats.cls, dress); }
+  if (helm !== h.helm) { h.helm = helm; setHelm(h, h.stats.cls, helm); }
   if (prev) {
     h.life += Math.max(0, h.d.maxLife - prev.maxLife);
     h.mana += Math.max(0, h.d.maxMana - prev.maxMana);

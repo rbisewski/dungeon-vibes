@@ -104,4 +104,5 @@ export type BodyId = { [K in BaseId]: (typeof BASES)[K] extends { slot: 'body' }
 /** Weapon bases and shield bases (each has a look on the hero, SPEC §10.5). */
 export type WeaponId = { [K in BaseId]: (typeof BASES)[K] extends { kind: 'weapon' } ? K : never }[BaseId];
 export type ShieldId = { [K in BaseId]: (typeof BASES)[K] extends { slot: 'shield' } ? K : never }[BaseId];
+export type HelmId = { [K in BaseId]: (typeof BASES)[K] extends { slot: 'head' } ? K : never }[BaseId];
 export const base = (id: BaseId): Base => BASES[id];

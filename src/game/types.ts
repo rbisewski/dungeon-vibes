@@ -9,7 +9,7 @@ import type { CharState, Derived } from '../rules/stats';
 import type { Progress } from '../rules/xp';
 import type { EquipSlot, Inventory, Item } from '../rules/inventory';
 import type { SpellId } from '../rules/spells';
-import type { BodyId, ShieldId, WeaponId } from '../rules/bases';
+import type { BodyId, HelmId, ShieldId, WeaponId } from '../rules/bases';
 
 export type HeroStats = CharState & Progress;
 
@@ -253,10 +253,11 @@ export interface Hero extends HeroParts {
   name: string;
   /** Class skill cooldown (s). */
   skillCd: number;
-  /** Weapon and shield the model holds, and body armour it wears (the equipped ones, usable or not; null: none). */
+  /** Weapon and shield the model holds, body armour and helm it wears (the equipped ones, usable or not; null: none). */
   held: WeaponId | null;
   shield: ShieldId | null;
   dress: BodyId | null;
+  helm: HelmId | null;
   /** The exit the hero stood on last step (null: none), and for how long (AUTO leaves 2 s after a warning). */
   onExit: Exit | null;
   stairsT: number;

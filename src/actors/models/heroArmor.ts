@@ -1,11 +1,11 @@
 /**
- * Body armour on the hero (SPEC §10.5): each body-armour base has a dress, the pieces laid over the hero's clothes on
- * the torso, arms and legs, and what it does to the cloak on the back. The hero model (heroModel.ts) builds the
- * clothes and class gear around it: belt, tabard, strap, quiver and the Mage's robe sit `s` times further out, over
- * the armour. Pieces are in the frame of the joint they hang from (torso: the waist; arm: the shoulder, hanging
- * along -y; leg: the hip).
+ * Armour on the hero (SPEC §10.5). Each body-armour base has a dress, the pieces laid over the hero's clothes on the
+ * torso, arms and legs, and what it does to the cloak on the back. The hero model (heroModel.ts) builds the clothes
+ * and class gear around it: belt, tabard, strap, quiver and the Mage's robe sit `s` times further out, over the
+ * armour. Pieces are in the frame of the joint they hang from (torso: the waist; arm: the shoulder, hanging along -y;
+ * leg: the hip). Each helm base has a look in the head's frame, worn instead of the Thief's hood or the Mage's hat.
  */
-import type { BodyId } from '../../rules/bases';
+import type { BodyId, HelmId } from '../../rules/bases';
 import { PI } from '../../core/math';
 import type { Kit, V2, V3 } from './kit';
 
@@ -387,3 +387,79 @@ export const DRESS: Record<BodyId, Dress> = {
 
 /** No body armour: just the hero's clothes. */
 export const NO_DRESS: Dress = { s: 1 };
+
+/* ---------- helms: in the head's frame, the face toward +z ---------- */
+
+export interface HelmLook {
+  make(k: Kit): void;
+  /** Open on top (a crown): the hero's hair shows. */
+  open?: boolean;
+}
+
+/** A band of rivets (or pearls) around a helm at height y. */
+function studs(k: Kit, slot: string, n: number, r: number, y: number, size = .007): void {
+  for (let i = 0; i < n; i++) { const a = i / n * PI * 2; k.ball(slot, [Math.sin(a) * r, y, .01 + Math.cos(a) * r], size, { seg: 4 }); }
+}
+const rim = (k: Kit, slot: string, r: number, y: number, t = .013): void => { k.ring(slot, r, t, { at: [0, y, .01], rot: [PI / 2, 0, 0], seg: 4 }); };
+/** A raised crest from the back of the helm over the top to the brow. */
+const crest = (k: Kit, slot: string, top: number): void => { k.tube(slot, [[0, top - .04, -.1], [0, top + .008, .01], [0, top - .03, .1], [0, top - .1, .155]], .011, { seg: 4 }); };
+
+/** The domed skull of a helm, from its lower edge at y0 to the crown. */
+const dome = (k: Kit, slot: string, r: number, y0: number): void => {
+  k.lathe(slot, [[r, y0], [r - .002, .04], [r * .88, .1], [r * .6, .148], [r * .27, .17], [0, .175]], { seg: 18, at: [0, 0, .01] });
+};
+
+export const HELMS: Record<HelmId, HelmLook> = {
+  cap: { make(k) {
+    dome(k, 'leather', .15, -.005);
+    rim(k, 'leatherDark', .152, 0, .014);
+    studs(k, 'linen', 12, .166, 0, .005);
+    both(s => k.plate('leather', [[0, 0], [.045, 0], [.04, -.08], [.015, -.1], [0, -.08]], .012, { at: [s * .13, 0, .03], rot: [0, s * (PI / 2 - .3), 0] }));
+    k.ball('leatherDark', [0, .172, .01], [.022, .016, .022], { seg: 6 });
+  } },
+  skull_cap: { make(k) {
+    dome(k, 'steel', .148, -.01);
+    crest(k, 'steel', .175);
+    rim(k, 'iron', .15, -.005);
+    studs(k, 'steel', 12, .163, -.005);
+    k.ball('steel', [0, .178, .01], [.02, .016, .02], { seg: 6 });
+  } },
+  helm: { make(k) {
+    dome(k, 'steel', .158, -.02);
+    crest(k, 'steel', .178);
+    rim(k, 'iron', .158, -.015, .014);
+    studs(k, 'steel', 10, .172, -.015);
+    k.box('steel', [.026, .11, .022], { at: [0, -.03, .17], r: .008 });
+    both(s => k.plate('steel', [[0, 0], [.05, .01], [.05, -.08], [.015, -.11], [0, -.09]], .014, { at: [s * .125, -.01, .08], rot: [0, s * (PI / 2 - .5), 0] }));
+  } },
+  full_helm: { make(k) {
+    dome(k, 'steel', .158, -.04);
+    crest(k, 'steel', .178);
+    // a pointed visor over the face with an eye slit and breaths, a flared neck guard
+    k.lathe('steel', [[.15, -.17], [.163, -.1], [.168, -.02], [.162, .05]], { seg: 14, arc: [-1.35, 2.7], scale: [1, 1, 1.18], at: [0, 0, .01] });
+    k.box('dark', [.17, .018, .03], { at: [0, .015, .205], r: .004 });
+    both(s => { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.box('dark', [.012, .012, .03], { at: [s * (.035 + i * .025), -.05 - j * .03 + i * .006, .203 - i * .012] }); });
+    k.lathe('steel', [[.13, -.17], [.15, -.2], [.17, -.225]], { seg: 16, at: [0, 0, .01] });
+    studs(k, 'iron', 8, .17, .04);
+  } },
+  crown: { open: true, make(k) {
+    k.lathe('gold', [[.128, -.005], [.134, .01], [.134, .05], [.13, .062], [.122, .062], [.122, -.005]], { seg: 20, at: [0, 0, .01] });
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * PI * 2, tall = i === 0 ? .085 : .06, x = Math.sin(a) * .132, z = .01 + Math.cos(a) * .132;
+      k.plate('gold', [[-.025, 0], [.025, 0], [0, tall]], .01, { at: [x, .058, z], rot: [0, a, 0], bevel: .003 });
+      k.ball('bone', [x, .062 + tall, z], .011, { seg: 5 });
+    }
+    k.ball('ruby', [0, .028, .148], [.02, .022, .01], { seg: 8 });
+    both(s => k.ball('gem', [Math.sin(s * .75) * .137, .028, .01 + Math.cos(s * .75) * .137], [.014, .016, .008], { seg: 6 }));
+    studs(k, 'bone', 18, .136, .006, .004);
+  } },
+  great_helm: { make(k) {
+    k.lathe('steel', [[.158, -.2], [.165, -.1], [.168, .05], [.16, .12], [.12, .16], [0, .166]], { seg: 18, at: [0, 0, .015] });
+    k.ring('iron', .159, .012, { at: [0, -.2, .015], rot: [PI / 2, 0, 0], seg: 4 });
+    k.ring('gold', .169, .011, { at: [0, .045, .015], rot: [PI / 2, 0, 0], seg: 4 });
+    k.box('gold', [.034, .34, .014], { at: [0, -.03, .18], r: .005 });
+    both(s => k.box('dark', [.06, .016, .03], { at: [s * .058, .02, .175], r: .004 }));
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) k.box('dark', [.01, .01, .03], { at: [.045 + i * .025, -.05 - j * .032, .176 - i * .006] });
+    for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; k.ball('steel', [Math.sin(a) * .166, -.17, .015 + Math.cos(a) * .166], .007, { seg: 4 }); }
+  } },
+};
