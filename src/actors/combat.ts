@@ -171,12 +171,15 @@ function killMonster(m: Monster, nx: number, nz: number, byHero: boolean): void 
  */
 export const BARREL_R = .36, BARREL_REACH = 1.1;
 
-/** Smashes a barrel (D1: any hit breaks it): splinters and dust, then its loot (SPEC §6.3). */
+/** Smashes a barrel, urn or cocoon (D1: any hit breaks it): splinters, sherds or silk and dust, then its loot (SPEC §6.3, §12.4). */
 export function breakBarrel(b: Barrel): void {
   if (b.broken) return;
-  setBroken(b); SFX.barrel(); addShake(.12);
-  for (let k = 0; k < 26; k++) { const a = R() * PI * 2, s = rr(1, 3.4); fxNorm.spawn(b.x + Math.sin(a) * .2, rr(.2, .8), b.z + Math.cos(a) * .2, Math.sin(a) * s, rr(1.5, 4), Math.cos(a) * s, rr(.7, 1.3), .42, .28, .16, rr(.04, .08), 12, .3, 1); }
-  for (let k = 0; k < 10; k++) fxNorm.spawn(b.x + rr(-.3, .3), rr(.1, .6), b.z + rr(-.3, .3), rr(-.4, .4), rr(.2, .7), rr(-.4, .4), rr(.8, 1.4), .32, .28, .24, rr(.12, .2), -.2, 1.5, 0);
+  setBroken(b); addShake(.12);
+  SFX[b.kind]();
+  // wood splinters, clay-red or grey sherds, pale silk
+  const [r, g, bl] = b.kind === 'barrel' ? [.42, .28, .16] : b.kind === 'cocoon' ? [.7, .7, .64] : b.v ? [.4, .4, .36] : [.5, .26, .16];
+  for (let k = 0; k < 26; k++) { const a = R() * PI * 2, s = rr(1, 3.4); fxNorm.spawn(b.x + Math.sin(a) * .2, rr(.2, .8), b.z + Math.cos(a) * .2, Math.sin(a) * s, rr(1.5, 4), Math.cos(a) * s, rr(.7, 1.3), r, g, bl, rr(.04, .08), b.kind === 'cocoon' ? 4 : 12, .3, 1); }
+  for (let k = 0; k < (b.kind === 'barrel' ? 10 : 18); k++) fxNorm.spawn(b.x + rr(-.3, .3), rr(.1, .6), b.z + rr(-.3, .3), rr(-.4, .4), rr(.2, .7), rr(-.4, .4), rr(.8, 1.4), .32, .28, .24, rr(.12, .2), -.2, 1.5, 0);
   spawnDrops(barrelDrops(R, G.L.depth, G.loot), b.x, b.z);
 }
 
@@ -188,13 +191,29 @@ export function hitBarrel(x: number, z: number, reach: number): void {
 }
 
 export function openChest(c: Chest): void {
-  if (c.open) return; c.open = true; SFX.chest();
+  if (c.open) return; c.open = true;
+  if (c.coffin) { openCoffin(c); return; }
+  SFX.chest();
   for (let k = 0; k < 24; k++) fxAdd.spawn(c.x, .6, c.z, rr(-1, 1), rr(1.5, 3.5), rr(-1, 1), rr(.6, 1.2), 1.6, 1.1, .35, rr(.04, .08), 4, .5, 1);
   if (c.shelf) { c.lid.visible = false; spawnItem(newBook(rollBookSpell(R, 2 * G.L.depth)), c.x, c.z); return; }
   spawnGold(c.gold, c.x, c.z);
   // D1: chests create items at ilvl 2·dlvl.
   if (c.hasItem) spawnItem(rollItem(R, 2 * G.L.depth, G.L.depth, G.loot), c.x, c.z);
   if (c.isKey) { G.hero.key = true; SFX.key(); toast('FOUND THE KEY', 'THE STAIR DOOR AWAITS'); if (c.glow) c.glow.visible = false; for (let k = 0; k < 30; k++) fxAdd.spawn(c.x, .8, c.z, rr(-1.2, 1.2), rr(2, 4), rr(-1.2, 1.2), rr(.8, 1.4), 1.8, 1.3, .4, rr(.05, .09), 2, .6, 2); }
+}
+
+/** A coffin's lid bursts open in a cloud of grave dust: a little gold and seldom an item, or a skeleton climbing out. */
+function openCoffin(c: Chest): void {
+  SFX.coffin(c.ambush); addShake(.08);
+  for (let k = 0; k < 22; k++) fxNorm.spawn(c.x + rr(-.7, .7), rr(.3, .6), c.z + rr(-.4, .4), rr(-.6, .6), rr(.4, 1.4), rr(-.6, .6), rr(1, 1.8), .36, .34, .3, rr(.14, .26), -.15, 1.4, 0);
+  if (c.ambush) {
+    // out of the coffin's open side, away from the wall
+    const ry = c.g.rotation.y, m = spawnMonster('skeleton', c.x + Math.sin(ry) * .9, c.z + Math.cos(ry) * .9, { rise: 1.1 });
+    m.aware = true; m.state = 'chase';
+    return;
+  }
+  if (c.gold) spawnGold(c.gold, c.x, c.z);
+  if (c.hasItem) spawnItem(rollItem(R, 2 * G.L.depth, G.L.depth, G.loot), c.x, c.z);
 }
 export function unlockDoor(): void {
   const d = G.L.lockedDoor; if (!G.L.locked || !d) return; G.L.locked = false; d.locked = false;

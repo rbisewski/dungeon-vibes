@@ -68,7 +68,8 @@ const TIER_TINT: Record<FamilyId, readonly [number, number, number, number]> = {
   archer: [0xffffff, 0xd8c8a8, 0xffa070, 0x9a88c8],
   slime: [0xffffff, 0xa0a060, 0xd0ff80, 0x8080a0],
   zombie: [0xffffff, 0xc8b8a0, 0xa0b070, 0x606060],
-  fallen: [0xffffff, 0x8090ff, 0x90ff90, 0x606070],
+  // the last tier only appears from depth 13, mostly as the Lich's demons (SPEC §12.4): a hellish red
+  fallen: [0xffffff, 0x8090ff, 0x90ff90, 0xff6a50],
   bat: [0xffffff, 0xa0a0ff, 0x707070, 0xc080ff],
   spider: [0xffffff, 0xa08060, 0x80c060, 0xc04040],
 };

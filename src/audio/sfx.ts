@@ -38,6 +38,19 @@ export const SFX = {
   /** A barrel bursting: a wooden crack, a thump, staves clattering down. */
   barrel() { Snd.noise({ type: 'bandpass', f: 1100, f2: 300, q: 1.1, dur: .2, gain: .45 }); Snd.noise({ type: 'lowpass', f: 320, dur: .16, gain: .5, delay: .015 }); Snd.tone({ wave: 'triangle', f: 170, f2: 80, dur: .14, gain: .07 }); for (let k = 0; k < 4; k++) Snd.noise({ type: 'bandpass', f: rr(700, 1600), q: 4, dur: .05, gain: .18, delay: .12 + k * rr(.05, .09) }); },
   chest() { Snd.tone({ wave: 'sawtooth', f: 110, f2: 170, dur: .4, gain: .04 }); Snd.noise({ type: 'lowpass', f: 300, dur: .15, gain: .35, delay: .35 }); },
+  /** A coffin lid bursting open: a groan of old wood, a slam; with a skeleton inside, a dry rattle of bones. */
+  coffin(ambush: boolean) {
+    Snd.tone({ wave: 'sawtooth', f: 70, f2: 130, dur: .35, gain: .05 });
+    Snd.noise({ type: 'lowpass', f: 260, dur: .25, gain: .55, delay: .22 });
+    Snd.noise({ type: 'bandpass', f: 600, q: .8, dur: .5, gain: .12, delay: .25, rev: .7 });
+    if (ambush) for (let k = 0; k < 9; k++) Snd.noise({ type: 'bandpass', f: rr(1500, 3800), q: 5, dur: .03, gain: .14, delay: .45 + rr(0, .6) });
+  },
+  /** An urn shattering: a sharp clay crack, then sherds skittering. */
+  urn() { Snd.noise({ type: 'highpass', f: 1800, dur: .08, gain: .4 }); Snd.tone({ wave: 'triangle', f: 900, f2: 400, dur: .08, gain: .06 }); for (let k = 0; k < 6; k++) Snd.noise({ type: 'bandpass', f: rr(2000, 4500), q: 6, dur: .03, gain: .16, delay: .05 + k * rr(.03, .07) }); },
+  /** A cocoon tearing open: a wet rip of silk, a soft thud of what falls out. */
+  cocoon() { Snd.noise({ type: 'bandpass', f: 900, f2: 2600, q: 1.4, dur: .28, gain: .3 }); Snd.noise({ type: 'lowpass', f: 240, dur: .2, gain: .4, delay: .18 }); Snd.tone({ wave: 'sine', f: 120, f2: 60, dur: .2, gain: .06, delay: .2 }); },
+  /** A summoning circle waking: a deep boom, a rising roar of fire, a hiss. */
+  summon(v: number) { Snd.tone({ wave: 'sine', f: 70, f2: 35, dur: .9, gain: .16 * v }); Snd.noise({ type: 'lowpass', f: 300, f2: 1400, dur: .8, gain: .35 * v, rev: .6 }); Snd.tone({ wave: 'sawtooth', f: 90, f2: 180, dur: 1.1, gain: .04 * v, delay: .1 }); Snd.noise({ type: 'highpass', f: 3000, dur: .5, gain: .08 * v, delay: .4 }); },
   key() { [880, 1108, 1318, 1760].forEach((f, i) => Snd.tone({ wave: 'triangle', f, dur: .22, gain: .06, delay: i * .08, rev: .5 })); },
   unlock() { Snd.tone({ wave: 'triangle', f: 2200, dur: .04, gain: .08 }); Snd.tone({ wave: 'triangle', f: 1600, dur: .05, gain: .08, delay: .09 }); Snd.noise({ type: 'lowpass', f: 220, dur: .3, gain: .55, delay: .16 }); Snd.tone({ wave: 'sawtooth', f: 85, f2: 140, dur: .8, gain: .05, delay: .3 }); },
   door(v: number) { if (v > .05) Snd.tone({ wave: 'sawtooth', f: 180, f2: 260, dur: .45, gain: .03 * v }); },

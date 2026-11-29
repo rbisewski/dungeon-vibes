@@ -6,11 +6,11 @@ import { beamMat, grateMat, runeMat } from '../render/materials';
 import { DX8, DZ8, T } from './consts';
 import { tileAt } from './nav';
 import { makeBarrel, makeBlade, makeChest, makeDoor, makeShelf, makeSpikes } from './objects';
-import { propBars, propBones, propBrazier, propCobweb, propCrate, propPillar, propPuddle, propRubble, propStairs, sittingSkeleton, wallFace } from './props';
+import { propBars, propBones, propBrazier, propCobweb, propCrate, propPillar, propPuddle, propRubble, propStairs, sittingSkeleton, wallFace, wallFixtures } from './props';
 import type { Axis } from '../game/types';
 
 /** True when every walkable tile is still reachable from the start (used before placing a blocking prop). */
-function connected(): boolean {
+export function connected(): boolean {
   const { W, H, N, tiles, navBlock } = G.L, seen = new Uint8Array(N), st = [G.L.startIdx]; seen[G.L.startIdx] = 1; let cnt = 1, total = 0;
   const ok = (i: number): boolean => { const t = tiles[i]; return (t === 1 || t === 2 || t === 3 || t === 4 || t === 6 || t === 7) && !navBlock[i]; };
   for (let i = 0; i < N; i++) if (ok(i)) total++;
@@ -20,6 +20,7 @@ function connected(): boolean {
 /** Doors, special rooms, lights, props, chests, traps and moonlight for the current level. */
 export function decorate(): void {
   const { W, H, tiles, rooms } = G.L, idx = (x: number, z: number): number => z * W + x, t = tileAt;
+  wallFixtures.clear();
   const reserved = new Uint8Array(G.L.N);
   const sr = G.L.stairsRoom, sx = sr.cx, sz = sr.cy; tiles[idx(sx, sz)] = 6;
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {

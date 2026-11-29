@@ -9,10 +9,10 @@
 import { mulberry32, type Rng } from '../core/rng';
 import { Snd, type Graph } from './sound';
 
-export type TrackId = 'town' | 'descent' | 'crypts' | 'catacombs' | 'hollow' | 'abyss' | 'heart';
+export type TrackId = 'town' | 'cathedral' | 'catacombs' | 'dens' | 'lair' | 'abyss' | 'heart';
 
-/** The dungeon tracks in order: depths 1–5, 6–10, 11–15, 16–20, 21–25, and 26 and deeper. */
-const BANDS: readonly TrackId[] = ['descent', 'crypts', 'catacombs', 'hollow', 'abyss', 'heart'];
+/** The dungeon tracks in order: depths 1–5, 6–10, 11–15, 16–20 (one per level theme, SPEC §12.4), 21–25, and 26 and deeper. */
+const BANDS: readonly TrackId[] = ['cathedral', 'catacombs', 'dens', 'lair', 'abyss', 'heart'];
 
 /** The track for a depth (0: the town). */
 export const trackForDepth = (depth: number): TrackId => (depth <= 0 ? 'town' : BANDS[Math.min(BANDS.length - 1, Math.floor((depth - 1) / 5))]);
@@ -239,8 +239,8 @@ const TRACKS: Record<TrackId, Track> = {
       if (b.i % 2) v.drum(b.t + 2 * b.beat, { vel: .035, f0: 210, f1: 120, decay: .2, slap: .015 });
     },
   },
-  /** Depths 1–5, "The Descent": A minor, harp arpeggios under a low flute; melancholy, still hopeful. */
-  descent: {
+  /** Depths 1–5, "The Cathedral": A minor, harp arpeggios under a low flute; melancholy, still hopeful. */
+  cathedral: {
     bpm: 64, meter: 4, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 2, 6, 0, 5, 3, 4], hall: .5, level: 1,
     bar(v, b) {
       v.bass(b.t, b.note(b.chord, -1), b.beat * 3.6, { vel: .08, wave: 'sine', rel: 1 });
@@ -250,8 +250,8 @@ const TRACKS: Record<TrackId, Track> = {
       if (b.i % 4 === 3) v.bell(b.t + 3 * b.beat, b.note(b.chord + 4, 2), { vel: .015, decay: 4, pan: .5 });
     },
   },
-  /** Depths 6–10, "The Crypts": E phrygian; a pulsing bass, cold bells and a distant choir. */
-  crypts: {
+  /** Depths 6–10, "The Catacombs": E phrygian; a pulsing bass, cold bells and a distant choir. */
+  catacombs: {
     bpm: 56, meter: 4, root: 40, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, -1, 0, 1, 3, 1], hall: .65, level: 1.35,
     bar(v, b) {
       for (let n = 0; n < 4; n++) v.bass(b.t + n * b.beat, b.note(n === 3 && b.i % 2 ? b.chord + 1 : b.chord, -1), b.beat * .55, { vel: n ? .05 : .07, cut: 320 });
@@ -261,20 +261,30 @@ const TRACKS: Record<TrackId, Track> = {
       if (b.i % 8 >= 4) v.choir(b.t, b.triad(), b.beat * 4, { vel: .01, vowel: 'oo' });
     },
   },
-  /** Depths 11–15, "The Catacombs": C# harmonic minor; a choir, a heartbeat and an out-of-tune music box. */
-  catacombs: {
+  /**
+   * Depths 11–15, "The Spider Dens": C# harmonic minor; a choir, a heartbeat, and the dry skitter of many legs running
+   * across the dark.
+   */
+  dens: {
     bpm: 50, meter: 4, root: 37, scale: [0, 2, 3, 5, 7, 8, 11], chords: [0, 5, 6, 4, 0, 3, 6, 4], hall: .75, level: 1,
     bar(v, b) {
       v.choir(b.t, b.triad(), b.beat * 4, { vel: .016 });
       v.bass(b.t, b.note(b.chord, -1), b.beat * 3.8, { vel: .07, wave: 'sine', rel: 1.2 });
-      for (let n = 0; n < 8; n++) if (b.r() < .4) v.bell(b.t + n * b.beat / 2, b.note(b.chord + pick(b.r, [0, 2, 4, 5, 7]), 2), { vel: .018, decay: 2.5, det: -22, pan: .35 });
+      if (b.rv() < .45) {
+        // a run of tiny muted ticks, like legs on stone, flitting from one side to the other
+        const at = b.rv() * 3, side = pan(b.rv, .9), n = 5 + Math.floor(b.rv() * 8);
+        for (let k = 0; k < n; k++) v.pluck(b.t + (at + k * .07) * b.beat, b.note(b.chord + pick(b.rv, [0, 1, 2]), 2), { vel: .012, decay: .06, wave: 'square', bright: 1600, pan: side * (1 - k / n * 2), send: .5 });
+      }
       v.drum(b.t, { vel: .18, f0: 70, f1: 34, decay: .45 });
       v.drum(b.t + b.beat * .32, { vel: .1, f0: 66, f1: 32, decay: .4 });
       if (b.rv() < .15) v.swell(b.t + b.beat * 2, b.beat * 2, { vel: .03, pan: pan(b.rv) });
     },
   },
-  /** Depths 16–20, "The Hollow": B locrian; clusters around the tritone, a far choir, bells bent out of tune, whispers. */
-  hollow: {
+  /**
+   * Depths 16–20, "The Lich's Lair": B locrian; clusters around the tritone, a far choir, a slow organ, bells bent out
+   * of tune, glassy arcane chimes, whispers.
+   */
+  lair: {
     bpm: 44, meter: 4, root: 35, scale: [0, 1, 3, 5, 6, 8, 10], chords: [0, 0, 4, 1, 0, 0, 1, 4], hall: .85, level: 1.1,
     bar(v, b) {
       const root = b.note(b.chord);
@@ -283,6 +293,8 @@ const TRACKS: Record<TrackId, Track> = {
       v.bass(b.t, b.note(b.chord, -1), b.beat * 2, { vel: .07, wave: 'sine', rel: 1.5 });
       v.bass(b.t + 2 * b.beat, b.note(b.chord, -1) + 6, b.beat * 1.6, { vel: .04, wave: 'sine', rel: 1.5 });
       v.bell(b.t + Math.floor(b.r() * 4) * b.beat, b.note(b.chord + pick(b.r, [0, 1, 4, 6]), 2), { vel: .018, decay: 7, det: (b.rv() - .5) * 60, pan: pan(b.rv, .8) });
+      if (b.i % 4 === 2) v.pad(b.t, [root - 12, root, root + 6, root + 13], b.beat * 3.5, { wave: 'square', cut: 800, vel: .007, det: 3, a: .5, rel: 2.5 });
+      if (b.rv() < .3) for (let n = 0; n < 3; n++) v.bell(b.t + (b.rv() * 3 + n * .18) * b.beat, b.note(b.chord + pick(b.rv, [0, 2, 4, 6]), 3), { vel: .006, decay: 1.6, pan: pan(b.rv, .9) });
       if (b.i % 4 === 0) v.drum(b.t, { vel: .22, f0: 55, f1: 28, decay: 2.5 });
       if (b.rv() < .25) v.swell(b.t + b.beat * 2, b.beat * 2, { vel: .035, f0: 150, f1: 1200, pan: pan(b.rv) });
       if (b.rv() < .12) v.whisper(b.t + b.rv() * b.beat * 4, { vel: .02, pan: pan(b.rv, .9) });

@@ -19,7 +19,12 @@ import { POST } from '../render/post';
 import { toast } from '../ui/store';
 import { T } from './consts';
 import { decorate } from './decorate';
-import { buildFloor, buildWalls, type Tint } from './floorWalls';
+import { buildFloor, buildWalls } from './floorWalls';
+import { dressCatacombs, furnishCatacombs, hauntCatacombs } from './catacombs';
+import { dressDens, furnishDens, hauntDens } from './dens';
+import { dressLair, furnishLair, hauntLair } from './lair';
+import type { Place } from './dressing';
+import { THEMES, themeFor, type ThemeId } from './themes';
 import { generateLayout } from './layout';
 import { circleBlocked, computeField, isStairs, navOK, openSpot } from './nav';
 import { makeDoor } from './objects';
@@ -29,8 +34,15 @@ import { propUpStairs } from './props';
 const levelRoot = new THREE.Group();
 scene.add(levelRoot);
 
-/** Per-depth floor/wall colour tints, cycling. */
-const TINTS: Tint[] = [{ r: 1, g: .96, b: .9 }, { r: .9, g: .98, b: .88 }, { r: .88, g: .92, b: 1.02 }, { r: 1.02, g: .9, b: .86 }];
+/**
+ * A theme's own dressing (SPEC §12.4), on the level's second random stream: `dress` before the walls are built
+ * (blocking nothing), `furnish` and `haunt` after the level's own monsters are placed.
+ */
+const DRESS: Partial<Record<ThemeId, { dress: () => void; furnish: () => void; haunt: (place: Place) => void }>> = {
+  catacombs: { dress: dressCatacombs, furnish: furnishCatacombs, haunt: hauntCatacombs },
+  dens: { dress: dressDens, furnish: furnishDens, haunt: hauntDens },
+  lair: { dress: dressLair, furnish: furnishLair, haunt: hauntLair },
+};
 
 function disposeLevel(L: Level): void {
   levelRoot.remove(L.group);
@@ -75,7 +87,11 @@ export function buildLevel(depth: number): void {
   if (delta) { applyLevel(delta); computeField(); }
   const boss = bossFor(depth);
   if (depth === 0) toast('THE TOWN', 'A MOMENT OF REST');
-  else toast(`DEPTH ${depth}`, boss ? `${bossName(boss.id, boss.ascended)} guards the stairs`.toUpperCase() : depth === 1 ? 'THE DESCENT BEGINS' : 'DEEPER INTO THE DARK');
+  else {
+    // the first depth of a new band names it (the Cathedral's first depth has its own line)
+    const theme = themeFor(depth), band = theme !== 'cathedral' && theme !== themeFor(depth - 1) ? THEMES[theme].name : null;
+    toast(`DEPTH ${depth}`, boss ? `${bossName(boss.id, boss.ascended)} guards the stairs`.toUpperCase() : depth === 1 ? 'THE DESCENT BEGINS' : band ?? 'DEEPER INTO THE DARK');
+  }
 }
 
 /** The town is the same on every run: its props draw from a fixed seed. */
@@ -86,7 +102,7 @@ function newLevel(lay: Layout, depth: number, lockedDoor: Door | null, group: TH
   const L: Level = {
     ...lay, depth, group,
     navBlock: new Uint8Array(lay.N), trap: new Int16Array(lay.N).fill(-1), propAt: new Array(lay.N).fill(null), dist: new Float64Array(lay.N),
-    traps: [], doors: [], chests: [], barrels: [], monsters: [], pickups: [], spellFx: [], arrows: [], graves: [], descendWarned: false, families: depth ? pickFamilies(R, depth) : [], shots: [], hazards: [], bossRunes: [], debris: [], decals: [], lights: [], flames: [], pillars: [], runes: [], moons: [],
+    traps: [], doors: [], chests: [], barrels: [], monsters: [], pickups: [], spellFx: [], arrows: [], graves: [], descendWarned: false, families: depth ? pickFamilies(R, depth) : [], shots: [], hazards: [], bossRunes: [], debris: [], decals: [], lights: [], flames: [], pillars: [], runes: [], moons: [], circles: [], floaters: [],
     disposeGeo: [], disposeInst: [], disposeMat: [], locked: !!lockedDoor, fieldT: 0, killsHere: 0, killedGen: new Set(),
     startIdx: lay.startRoom.cy * lay.W + lay.startRoom.cx,
     stairs: { tx: sr.cx, tz: sr.cy, x: sr.cx * T, z: sr.cy * T },
@@ -137,7 +153,9 @@ function generate(depth: number): void {
   const lc = lay.lockedCell;
   const lockedDoor = makeDoor({ roomId: lay.roomId, W: lay.W, group }, lc.tx, lc.tz, lc.axis, true);
   const L = newLevel(lay, depth, lockedDoor, group);
-  const tint = TINTS[(depth - 1) % TINTS.length];
+  // the theme's dressing, collapse and extra monsters draw from a second stream, so the first one runs as it always has
+  const theme = themeFor(depth), look = THEMES[theme], vr = mulberry32(levelSeed(depth) ^ 0x7c3a91);
+  const tint = look.tints[(depth - 1) % look.tints.length];
   const up = upStairsCell(L);
   if (up) L.tiles[up.tz * L.W + up.tx] = 7;
   decorate();
@@ -147,11 +165,13 @@ function generate(depth: number): void {
   L.exits.push({ kind: 'down', to: depth + 1, tx: L.stairs.tx, tz: L.stairs.tz, x: L.stairs.x, z: L.stairs.z, r: .85, open: true });
   if (up) { const x = up.tx * T, z = up.tz * T; propUpStairs(x, z, up.nx, up.nz); L.exits.push({ kind: 'up', to: depth - 1, tx: up.tx, tz: up.tz, x, z, r: .7, open: true }); }
   if (G.portal?.depth === depth) { const [x, z] = openSpot(G.portal.x, G.portal.z); G.portal = { depth, x, z }; addPortalExit(x, z, 0); }
-  buildFloor(tint); buildWalls(tint); mergeBuckets(); mergePropBuckets();
-  L.flameMesh = makeFlames(L.flames); L.group.add(L.flameMesh);
+  const dress = DRESS[theme];
+  if (dress) withRng(vr, dress.dress);
+  buildFloor(tint, look); buildWalls(tint, look, vr); mergeBuckets(); mergePropBuckets();
   setOutdoor(false);
-  POST.mist = .7;
-  ambient.intensity = Math.max(1.6, 2.2 - depth * .03);
+  ambient.color.setHex(look.ambient);
+  POST.mist = look.mist;
+  ambient.intensity = Math.max(1.6, 2.2 - depth * .03) * look.ambientMul;
   G.hero.key = false;
   placeHero();
   // monsters
@@ -212,6 +232,12 @@ function generate(depth: number): void {
       }
     }
   }
+  // the theme's blocking props and extra monsters, after the level's own monsters
+  if (dress) {
+    withRng(vr, () => { dress.furnish(); dress.haunt(placeIn); });
+    mergeBuckets(); mergePropBuckets(); computeField();
+  }
+  L.flameMesh = makeFlames(L.flames); L.group.add(L.flameMesh);
   L.monsters.forEach((m, i) => { m.genId = i; });
 }
 

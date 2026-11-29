@@ -7,9 +7,10 @@ import { damageHero, damageMonster, trapDamage } from '../actors/combat';
 import { SFX, vol } from '../audio/sfx';
 import { PI, R, damp, lerp, rr } from '../core/math';
 import { G, isHero } from '../game/state';
-import { runeMat } from '../render/materials';
+import { runeMat, summonMat } from '../render/materials';
 import { fxAdd, impacts } from '../render/particles';
 import { circleBlocked } from './nav';
+import { summonDemons } from './lair';
 
 let fullToastAt = 0;
 
@@ -49,8 +50,8 @@ export function updateWorld(dt: number): void {
     d.open = damp(d.open, want, 5, dt); d.pivot.rotation.y = d.sign * 1.5 * d.open;
     if (d.glow) d.glow.material.opacity = .6 + .4 * Math.sin(G.now * 3);
   }
-  // chests
-  for (const c of G.L.chests) { if (c.open) c.lid.rotation.x = damp(c.lid.rotation.x, -1.9, 7, dt); else if (c.isKey && R() < dt * 5) fxAdd.spawn(c.x + rr(-.4, .4), rr(.4, .9), c.z + rr(-.4, .4), 0, .3, 0, rr(.6, 1), 1.6, 1.2, .4, .05, 0, 0, 2); if (c.glow) c.glow.material.opacity = .45 + .25 * Math.sin(G.now * 2.5); }
+  // chests (a coffin's lid bursts open faster)
+  for (const c of G.L.chests) { if (c.open) c.lid.rotation.x = damp(c.lid.rotation.x, -1.9, c.coffin ? 16 : 7, dt); else if (c.isKey && R() < dt * 5) fxAdd.spawn(c.x + rr(-.4, .4), rr(.4, .9), c.z + rr(-.4, .4), 0, .3, 0, rr(.6, 1), 1.6, 1.2, .4, .05, 0, 0, 2); if (c.glow) c.glow.material.opacity = .45 + .25 * Math.sin(G.now * 2.5); }
   // pickups
   for (let i = G.L.pickups.length - 1; i >= 0; i--) {
     const p = G.L.pickups[i]; p.t += dt;
@@ -87,6 +88,17 @@ export function updateWorld(dt: number): void {
     r.rotation.z += dt * .15; runeMat.opacity = .75 + .25 * Math.sin(G.now * 1.7);
     const c = (r.material as THREE.MeshBasicMaterial).color;
     if (R() < dt * 6) fxAdd.spawn(r.position.x + rr(-.8, .8), .1, r.position.z + rr(-.8, .8), 0, rr(.3, .8), 0, rr(1.2, 2), c.r * 1.6, c.g * 1.6, c.b * 1.6, rr(.04, .07), 0, 0, 2);
+  }
+  // the lair's summoning circles turn and spark, and call up their demons once the hero comes near (SPEC §12.4)
+  if (G.L.circles.length) summonMat.opacity = .7 + .3 * Math.sin(G.now * 2.3);
+  for (const c of G.L.circles) {
+    c.o.rotation.z -= dt * .2;
+    if (R() < dt * 8) fxAdd.spawn(c.x + rr(-1.2, 1.2), .1, c.z + rr(-1.2, 1.2), 0, rr(.4, 1.1), 0, rr(1, 1.8), 1.8, .25, .15, rr(.04, .08), 0, 0, 2);
+    if (!c.fired && !G.hero.dead && Math.hypot(G.hero.x - c.x, G.hero.z - c.z) < 4.5) summonDemons(c);
+  }
+  for (const f of G.L.floaters) {
+    f.o.position.y = f.y + Math.sin(G.now * 1.3 + f.ph) * .15; f.o.rotation.y += dt * .35;
+    if (R() < dt * 2) fxAdd.spawn(f.o.position.x + rr(-.2, .2), f.o.position.y, f.o.position.z + rr(-.2, .2), 0, rr(-.1, .2), 0, rr(1, 1.6), .8, .5, 1.6, rr(.03, .05), 0, 0, 2);
   }
   for (const mo of G.L.moons) if (R() < dt * 4) fxAdd.spawn(mo.x + rr(-.7, .7), rr(.3, 3), mo.z + rr(-.7, .7), rr(-.05, .05), rr(-.1, .05), rr(-.05, .05), rr(2, 3.5), .35, .45, .7, .04, 0, 0, 3);
   for (const it of impacts) if (it.t > 0) { it.t -= dt; const k = Math.max(0, it.t / .16); it.s.scale.setScalar(it.size * (1.4 - k * .6)); it.s.material.opacity = k; if (it.t <= 0) it.s.visible = false; }

@@ -4,13 +4,13 @@ import { G } from '../game/state';
 import { S } from '../render/buckets';
 import { GEO, gBox, gCone, gSph, glowSprite, mesh } from '../render/geometry';
 import { MAT } from '../render/materials';
-import { part } from '../actors/models/kit';
+import { part, type Kit } from '../actors/models/kit';
 import { PROPS } from './propKit';
-import { barrel, barrelBroken, chestBody, chestLid } from './propModels';
+import { barrel, barrelBroken, chestBody, chestLid, cocoon, cocoonBroken, coffinBody, coffinLid, urn as urnModel, urnBroken } from './propModels';
 import { variant } from './props';
 import { T } from './consts';
 import { CHEST_ITEM_CHANCE } from '../rules/loot';
-import type { Axis, Barrel, Chest, Door, Trap } from '../game/types';
+import type { Axis, Barrel, BreakKind, Chest, Door, Trap } from '../game/types';
 
 export function makeChest(x: number, z: number, ry: number, isKey: boolean): Chest {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
@@ -21,25 +21,44 @@ export function makeChest(x: number, z: number, ry: number, isKey: boolean): Che
   part(lid, `chestLid:${trim}`, k => chestLid(k, trim), PROPS);
   let glow: THREE.Sprite | null = null; if (isKey) glow = glowSprite(0xffc060, 1.2, g, 0, .7, 0);
   G.L.group.add(g);
-  return { g, lid, glow, open: false, t: 0, x, z, isKey, gold: ri(6, 18), hasItem: R() < CHEST_ITEM_CHANCE, shelf: false };
+  return { g, lid, glow, open: false, t: 0, x, z, isKey, gold: ri(6, 18), hasItem: R() < CHEST_ITEM_CHANCE, shelf: false, coffin: false, ambush: false };
 }
 
 /**
- * A breakable barrel (SPEC §6.3) on cell `tile` (-1: its cell also holds a crate). Its turn draws one number from the
- * level's stream, as the static barrel prop did, so levels generate as before.
+ * A catacomb coffin (SPEC §12.4), opened like a chest: its lid bursts open when the hero comes near. It holds a little
+ * gold and seldom an item; an `ambush` coffin holds a skeleton instead, which climbs out.
  */
-export function makeBarrel(x: number, z: number, tile: number): Barrel {
+export function makeCoffin(x: number, z: number, ry: number, ambush: boolean): Chest {
+  const v = variant(x, z), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+  part(g, `coffin${v}`, k => coffinBody(k, v), PROPS);
+  const lid = new THREE.Group(); lid.position.set(0, .42, -.3); g.add(lid);
+  part(lid, `coffinLid${v}`, k => coffinLid(k, v), PROPS);
+  G.L.group.add(g);
+  return { g, lid, glow: null, open: false, t: 0, x, z, isKey: false, gold: ambush ? 0 : ri(2, 9), hasItem: !ambush && R() < CHEST_ITEM_CHANCE / 2, shelf: false, coffin: true, ambush };
+}
+
+/** Whole and broken models of each breakable kind. */
+const BREAKABLE: Record<BreakKind, [(k: Kit, v: number) => void, (k: Kit, v: number) => void]> = {
+  barrel: [barrel, barrelBroken], urn: [urnModel, urnBroken], cocoon: [cocoon, cocoonBroken],
+};
+
+/**
+ * A breakable barrel (SPEC §6.3), catacomb burial urn or spider-den cocoon (§12.4) on cell `tile` (-1: its cell also
+ * holds a crate). Its turn draws one number from the current stream, as the static barrel prop did, so levels
+ * generate as before.
+ */
+export function makeBarrel(x: number, z: number, tile: number, kind: BreakKind = 'barrel'): Barrel {
   const v = variant(x, z), g = new THREE.Group(), whole = new THREE.Group();
   g.position.set(x, 0, z); g.rotation.y = R() * TAU; g.add(whole);
-  part(whole, `barrel${v}`, k => barrel(k, v), PROPS);
+  part(whole, `${kind}${v}`, k => BREAKABLE[kind][0](k, v), PROPS);
   G.L.group.add(g);
-  return { g, whole, x, z, v, tile, broken: false };
+  return { g, whole, x, z, v, tile, broken: false, kind };
 }
 
 /** Swaps a barrel for its remains; once its whole cluster is broken, its cell no longer blocks. No effects or loot. */
 export function setBroken(b: Barrel): void {
   b.broken = true; b.whole.visible = false;
-  part(b.g, `barrelBroken${b.v}`, k => barrelBroken(k, b.v), PROPS);
+  part(b.g, `${b.kind}Broken${b.v}`, k => BREAKABLE[b.kind][1](k, b.v), PROPS);
   const L = G.L;
   if (b.tile >= 0 && L.barrels.every(o => o.tile !== b.tile || o.broken)) { L.propAt[b.tile] = null; L.navBlock[b.tile] = 0; }
 }
@@ -61,7 +80,7 @@ export function makeShelf(x: number, z: number, ry: number): Chest {
     }
   }
   G.L.group.add(g);
-  return { g, lid: books, glow: null, open: false, t: 0, x, z, isKey: false, gold: 0, hasItem: true, shelf: true };
+  return { g, lid: books, glow: null, open: false, t: 0, x, z, isKey: false, gold: 0, hasItem: true, shelf: true, coffin: false, ambush: false };
 }
 /** Room ids and target group a door needs; satisfied by both a `Level` and a layout under construction. */
 export interface DoorCtx { roomId: Int16Array; W: number; group: THREE.Group }

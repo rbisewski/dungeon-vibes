@@ -254,3 +254,342 @@ export function stake(k: Kit, seed: number): void {
 export function rail(k: Kit): void {
   k.limb('bark', [0, 0, -.5], [0, 0, .5], .05, .045, { seg: 6, caps: false });
 }
+
+/* ---------- the catacombs (SPEC §12.4) ---------- */
+
+/** A skull facing +z with its base at `at`, `s` times life size (about 0.2 m), turned `ry`. */
+export function skull(k: Kit, at: V3, s = 1, ry = 0, slot = 'bone'): void {
+  const [x, y, z] = at, c = Math.cos(ry), sn = Math.sin(ry);
+  const p = (dx: number, dy: number, dz: number): V3 => [x + (dx * c + dz * sn) * s, y + dy * s, z + (dz * c - dx * sn) * s];
+  k.ball(slot, p(0, .1, -.01), [.09 * s, .085 * s, .1 * s], { seg: 10 });
+  k.box(slot, [.1 * s, .06 * s, .08 * s], { at: p(0, .04, .045), rot: [0, ry, 0], r: .02 * s });
+  for (const e of [-1, 1]) k.ball('dark', p(e * .033, .085, .085), .022 * s, { seg: 6 });
+  k.ball('dark', p(0, .05, .095), [.012 * s, .018 * s, .01 * s], { seg: 5 });
+  k.box(slot, [.075 * s, .025 * s, .05 * s], { at: p(0, .012, .06), rot: [0, ry, 0], r: .008 * s, tint: .85 });
+}
+
+/** A long bone lying from a to b. */
+const longBone = (k: Kit, a: V3, b: V3, slot = 'bone'): void => {
+  k.limb(slot, a, b, .022, .018, { seg: 5 });
+  for (const p of [a, b]) k.ball(slot, p, .032, { seg: 5 });
+};
+
+/** Coffin outline (x along its length, head end at -x), for the body and the lid. */
+const COFFIN: V2[] = [[-.86, -.19], [-.5, -.3], [.86, -.17], [.86, .17], [-.5, .3], [-.86, .19]];
+
+/** A coffin of old boards on the floor (length along x), its insides dark, a skull and bones lying within. */
+export function coffinBody(k: Kit, seed: number): void {
+  k.plate('woodDark', COFFIN, .42, { rot: [-PI / 2, 0, 0], at: [0, .21, 0], bevel: .015, tint: .7 + hash(seed) * .2 });
+  k.plate('dark', COFFIN.map(([x, z]) => [x * .92, z * .82] as const), .02, { rot: [-PI / 2, 0, 0], at: [0, .415, 0], bevel: 0 });
+  for (const x of [-.55, .1, .6]) k.box('iron', [.04, .26, .02], { at: [x, .22, hash(seed + x) < .5 ? .26 - Math.abs(x) * .06 : -.26 + Math.abs(x) * .06], tint: .7 });
+  skull(k, [-.6, .3, 0], .9, PI / 2 + .3);
+  longBone(k, [-.2, .33, -.05], [.3, .33, .02]);
+  longBone(k, [.1, .33, .1], [.62, .33, .06]);
+}
+
+/** The coffin lid (lid frame: hinge along x at the origin, the lid reaching +z): boards with a raised cross. */
+export function coffinLid(k: Kit, seed: number): void {
+  const lid = COFFIN.map(([x, z]) => [x, -(z + .3)] as const);
+  k.plate('woodDark', lid, .06, { rot: [-PI / 2, 0, 0], at: [0, .03, 0], bevel: .012, tint: .8 + hash(seed + 3) * .2 });
+  k.box('wood', [.75, .03, .07], { at: [.05, .07, .3], tint: .7 });
+  k.box('wood', [.07, .03, .34], { at: [-.2, .07, .3], tint: .7 });
+}
+
+/** A burial urn (two kinds: red clay or grey stone) with a lid, a band and two handles. */
+const URN: V2[] = [[0, 0], [.1, 0], [.17, .1], [.2, .24], [.17, .38], [.1, .46], [.11, .5], [.08, .52]];
+export function urn(k: Kit, v: number): void {
+  const body = v ? 'urnStone' : 'urnClay';
+  k.lathe(body, URN, { seg: 14, fade: .3 });
+  k.lathe('void', [[.075, .5], [.075, .4]], { seg: 10 });
+  k.lathe(body, [[.09, .5], [.06, .56], [0, .6]], { seg: 12, tint: .85 });
+  k.ball(body, [0, .61, 0], .025, { seg: 6 });
+  k.ring('urnBand', .2, .012, { at: [0, .24, 0], rot: [PI / 2, 0, 0], seg: 4 });
+  for (const s of [-1, 1]) k.ring(body, .05, .012, { at: [s * .17, .38, 0], rot: [0, 0, 0], arc: PI, seg: 4 });
+}
+
+/** A smashed urn: its base with jagged sherds standing up, and pieces scattered around. */
+export function urnBroken(k: Kit, v: number): void {
+  const body = v ? 'urnStone' : 'urnClay';
+  for (let i = 0; i < 7; i++) {
+    const h = .06 + hash(v * 13 + i) * .16, prof = URN.filter(([, y]) => y <= h).concat([[.1 + h * .45, h]]);
+    k.lathe(body, prof, { arc: [i / 7 * PI * 2, PI * 2 / 7 - .05], seg: 2, tint: .85 + hash(i) * .2 });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = hash(v * 31 + i) * PI * 2, d = .25 + hash(i * 7) * .35;
+    k.plate(body, [[0, 0], [.06, .01], [.05, .06], [.01, .05]], .015, { at: [Math.cos(a) * d, .01, Math.sin(a) * d], rot: [-PI / 2 + .2, a, 0], bevel: 0 });
+  }
+}
+
+/** A heap of skulls and long bones in a corner, a little under a metre across. */
+export function skullPile(k: Kit, seed: number): void {
+  k.ball('boneDark', [0, 0, 0], [.42, .16, .42], { seg: 10 });
+  let n = 0;
+  for (const [ring, y, r] of [[7, .1, .3], [5, .24, .17], [2, .38, .06]] as const) {
+    for (let i = 0; i < ring; i++) {
+      const a = (i + hash(seed + n) * .5) / ring * PI * 2;
+      skull(k, [Math.cos(a) * r, y, Math.sin(a) * r], .95 + hash(seed + n * 3) * .15, a + PI / 2 + (hash(seed + n * 5) - .5), hash(seed + n * 7) < .3 ? 'boneDark' : 'bone');
+      n++;
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = hash(seed * 3 + i) * PI * 2, r = .2 + hash(seed + i * 11) * .25;
+    longBone(k, [Math.cos(a) * r, .12, Math.sin(a) * r], [Math.cos(a + .6) * (r + .2), .02 + hash(i) * .2, Math.sin(a + .6) * (r + .2)]);
+  }
+}
+
+/** A grave slab set in the floor (x across, z along), carved with a cross, chipped, sometimes cracked across. */
+export function graveSlab(k: Kit, seed: number): void {
+  const cracked = hash(seed) < .4;
+  if (cracked) {
+    k.box('tomb', [.86, .08, .9], { at: [0, .04, -.42], r: .02, tint: .9 });
+    k.box('tomb', [.86, .08, .76], { at: [.03, .035, .46], rot: [0, .04, .02], r: .02, tint: .8 });
+  } else k.box('tomb', [.86, .08, 1.7], { at: [0, .04, 0], r: .02, tint: .85 + hash(seed + 1) * .15 });
+  k.box('dark', [.05, .012, .9], { at: [0, .081, -.05] });
+  k.box('dark', [.4, .012, .05], { at: [0, .081, -.25] });
+  for (let i = 0; i < 3; i++) k.box('dark', [.3 - i * .06, .01, .02], { at: [0, .081, .55 + i * .07] });
+}
+
+/** A headstone with a rounded top and a carved cross, standing on a low step. */
+export function tombstone(k: Kit, seed: number): void {
+  const top: V2[] = [[-.28, 0], [.28, 0], [.28, .55]];
+  for (let i = 0; i <= 6; i++) { const a = i / 6 * PI; top.push([Math.cos(a) * .28, .55 + Math.sin(a) * .22]); }
+  k.plate('tomb', top, .13, { at: [0, .1, 0], bevel: .02, tint: .8 + hash(seed) * .2 });
+  k.box('tomb', [.7, .1, .34], { at: [0, .05, .06], r: .02, tint: .75 });
+  k.box('dark', [.04, .26, .01], { at: [0, .52, .066] });
+  k.box('dark', [.16, .04, .01], { at: [0, .58, .066] });
+  for (let i = 0; i < 2; i++) k.box('dark', [.24 - i * .08, .015, .01], { at: [0, .28 - i * .06, .066] });
+}
+
+/**
+ * Two burial niches (loculi) in a wall, one above the other, facing +z from the wall face at z = 0: stone frames
+ * around dark hollows; in each lies a shrouded body or a skull and bones on the sill.
+ */
+export function niche(k: Kit, seed: number): void {
+  for (const [row, y] of [[0, .55], [1, 1.45]] as const) {
+    k.box('dark', [1.1, .55, .04], { at: [0, y + .27, .01] });
+    k.box('tomb', [1.3, .1, .3], { at: [0, y - .04, .1], r: .02, tint: .8 });
+    k.box('tomb', [1.3, .1, .14], { at: [0, y + .6, .05], r: .02, tint: .85 });
+    for (const s of [-1, 1]) k.box('tomb', [.1, .66, .12], { at: [s * .6, y + .27, .05], r: .02, tint: .8 });
+    if (hash(seed * 5 + row) < .5) {
+      k.limb('shroud', [-.42, y + .12, .1], [.42, y + .1, .1], .09, .075, { seg: 8 });
+      for (const x of [-.2, .05, .28]) k.ring('rope', .085, .01, { at: [x, y + .11, .1], rot: [0, PI / 2, 0], seg: 4 });
+    } else {
+      skull(k, [-.3, y + .01, .12], 1, .3 + hash(seed + row) * .4);
+      longBone(k, [-.1, y + .03, .08], [.4, y + .03, .14]);
+      longBone(k, [0, y + .03, .16], [.45, y + .03, .06]);
+    }
+  }
+}
+
+/** Where `candles` puts its wicks (x, top, z): three to five candles of different heights in a small cluster. */
+export function candleSpots(seed: number): V3[] {
+  const n = 3 + Math.floor(hash(seed) * 3), out: V3[] = [];
+  for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + hash(seed + i), r = i ? .08 + hash(seed * 3 + i) * .08 : 0; out.push([Math.cos(a) * r, .1 + hash(seed * 7 + i) * .22, Math.sin(a) * r]); }
+  return out;
+}
+
+/** A cluster of tallow candles with wax run down their sides and pooled at their feet. */
+export function candles(k: Kit, seed: number): void {
+  k.ball('candle', [0, 0, 0], [.2, .03, .2], { seg: 10, tint: .85 });
+  for (const [x, h, z] of candleSpots(seed)) {
+    const r = .025 + hash(seed + h) * .015;
+    k.limb('candle', [x, 0, z], [x, h, z], r, r * .95, { seg: 7 });
+    k.ball('candle', [x + r * .7, h * .6, z], [.012, .03, .012], { seg: 4 });
+    k.limb('dark', [x, h, z], [x, h + .02, z], .004, .004, { seg: 3 });
+  }
+}
+
+/* ---------- the spider dens (SPEC §12.4) ---------- */
+
+/** A cocoon of silk: a victim wrapped upright (v 1: a skull showing at the top), bands of silk round it, strands to the floor. */
+export function cocoon(k: Kit, v: number): void {
+  const prof: V2[] = [[0, 0], [.14, .03], [.21, .2], [.23, .55], [.2, .9], [.13, 1.12], [0, 1.2]];
+  k.lathe('silk', prof, { seg: 12, rot: [.1, 0, .06], fade: .25 });
+  for (let i = 0; i < 6; i++) {
+    const y = .15 + i * .17, r = .22 - Math.abs(y - .55) * .12;
+    k.ring('silkDark', r + .01, .012, { at: [0, y, .02], rot: [PI / 2 + .1 + (hash(v * 9 + i) - .5) * .5, 0, (hash(i) - .5) * .4], seg: 4 });
+  }
+  if (v) skull(k, [0, 1.0, .1], .85, 0, 'boneDark');
+  else k.ball('silkDark', [.08, .8, .18], [.05, .08, .04], { seg: 6 });
+  for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + hash(v + i); k.limb('silk', [Math.cos(a) * .18, .5 + hash(i * 3) * .4, Math.sin(a) * .18], [Math.cos(a) * .55, 0, Math.sin(a) * .55], .006, .004, { seg: 3, caps: false }); }
+}
+
+/** A torn-open cocoon: the slit lower shell, the bones of what was inside, rags of silk on the floor. */
+export function cocoonBroken(k: Kit, v: number): void {
+  for (let i = 0; i < 8; i++) {
+    const h = .2 + hash(v * 17 + i) * .35;
+    k.lathe('silk', [[.14, .03], [.21, .2], [.22, Math.min(h, .5)]], { arc: [i / 8 * PI * 2, PI * 2 / 8 - .08], seg: 2, tint: .85 + hash(i) * .2 });
+  }
+  skull(k, [.05, .08, .05], .9, 1.2, 'boneDark');
+  k.limb('boneDark', [-.3, .03, .1], [.2, .03, .35], .02, .018, { seg: 5 });
+  for (let i = 0; i < 6; i++) {
+    const a = hash(v * 5 + i) * PI * 2, d = .3 + hash(i * 11) * .3;
+    k.sheet('silkTwo', [[0, 0], [.16, .02], [.12, .1], [.02, .08]], { at: [Math.cos(a) * d, .012, Math.sin(a) * d], rot: [-PI / 2, 0, a] });
+  }
+}
+
+/** A clutch of pale spider eggs on a bed of silk. */
+export function eggClutch(k: Kit, seed: number): void {
+  k.ball('silkDark', [0, 0, 0], [.42, .1, .36], { seg: 10 });
+  const n = 7 + Math.floor(hash(seed) * 5);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39 + hash(seed + i), d = Math.sqrt(i / n) * .3, r = .08 + hash(seed * 3 + i) * .05;
+    k.ball('egg', [Math.cos(a) * d, .06 + r * .8 + (i < 3 ? .08 : 0), Math.sin(a) * d], [r, r * 1.2, r], { seg: 8, tint: .85 + hash(i * 7) * .2 });
+  }
+  for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; k.limb('silk', [0, .25, 0], [Math.cos(a) * .5, .02, Math.sin(a) * .5], .005, .004, { seg: 3, caps: false }); }
+}
+
+/** Where `mushrooms` puts its caps (x, cap height, z, cap radius): pale glowing fungi in a cluster. */
+function mushroomSpots(seed: number): [number, number, number, number][] {
+  const n = 4 + Math.floor(hash(seed) * 4), out: [number, number, number, number][] = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.4 + hash(seed + i), d = i ? .1 + hash(seed * 5 + i) * .22 : 0; out.push([Math.cos(a) * d, .08 + hash(seed * 7 + i) * .22, Math.sin(a) * d, .04 + hash(seed * 3 + i) * .07]); }
+  return out;
+}
+
+/** A cluster of slender cave fungi whose caps glow a cold blue-green. */
+export function mushrooms(k: Kit, seed: number): void {
+  for (const [x, h, z, r] of mushroomSpots(seed)) {
+    k.limb('shroomStem', [x, 0, z], [x + r * .3, h, z], r * .22, r * .18, { seg: 6 });
+    k.lathe('shroomCap', [[0, h + r * .55], [r * .7, h + r * .45], [r, h + r * .1], [r * .9, h], [0, h + r * .1]], { seg: 10, at: [x + r * .3, 0, z] });
+  }
+}
+
+/** Roots hanging down a wall face (the face at z = 0, facing +z) from the top of the wall. */
+export function roots(k: Kit, seed: number): void {
+  for (let i = 0; i < 5; i++) {
+    let x = (hash(seed * 7 + i) - .5) * 1.6, y = 3;
+    const pts: V3[] = [[x, y, .03]], len = 1 + hash(seed + i * 3) * 1.4;
+    for (let j = 1; j <= 5; j++) { x += (hash(seed * 13 + i * 5 + j) - .5) * .25; y -= len / 5; pts.push([x, y, .04 + hash(i + j) * .1]); }
+    k.tube('root', pts, t => .035 * (1 - t) + .006, { seg: 5, segs: 10 });
+  }
+}
+
+/** Mine timbers across a tunnel (along x): two posts against its walls and a beam overhead, faded when the hero is under them. */
+export function timbers(k: Kit, seed: number): void {
+  for (const s of [-1, 1]) {
+    k.box('hBeam', [.2, 2.55, .2], { at: [0, 1.27, s * .86], rot: [s * .04, 0, (hash(seed + s) - .5) * .08], tint: .8 + hash(seed * 3 + s) * .2, r: .03 });
+    k.box('hBeam', [.24, .2, .32], { at: [0, 2.45, s * .74], rot: [s * .6, 0, 0], tint: .75, r: .03 });
+  }
+  k.box('hBeam', [.24, .24, 2.1], { at: [0, 2.62, 0], rot: [(hash(seed) - .5) * .05, 0, 0], tint: .85, r: .03 });
+}
+
+/** A burrow dug into the foot of a wall (the face at z = 0, facing +z): a dark hole, its spoil heaped before it, silk at the mouth. */
+export function burrow(k: Kit, seed: number): void {
+  const mouth: V2[] = [];
+  for (let i = 0; i <= 10; i++) { const a = i / 10 * PI; mouth.push([Math.cos(a) * .45, Math.sin(a) * .5]); }
+  k.plate('dark', mouth, .02, { at: [0, 0, .01], bevel: 0 });
+  k.ball('earthLump', [0, .04, .45], [.55, .12, .3], { seg: 8 });
+  for (let i = 0; i < 4; i++) k.ball('earthLump', [(hash(seed + i) - .5) * .9, .05, .3 + hash(i * 3) * .4], .08 + hash(seed * 2 + i) * .06, { seg: 5, tint: .8 });
+  for (let i = 0; i < 4; i++) { const a = .3 + i * .8; k.limb('silk', [Math.cos(a) * .44, Math.sin(a) * .5, .02], [Math.cos(a + .4) * .2, Math.sin(a + .4) * .22, .03], .004, .004, { seg: 3, caps: false }); }
+}
+
+/** A boulder of earth-crusted rock, a lumpy heap of faceted stone. */
+export function boulder(k: Kit, seed: number): void {
+  for (let i = 0; i < 4; i++) {
+    const a = hash(seed + i) * PI * 2, d = i ? .25 : 0, r = i ? .3 + hash(seed * 3 + i) * .15 : .55;
+    k.ball('rockLump', [Math.cos(a) * d, r * .6, Math.sin(a) * d], [r, r * .8, r * .9], { seg: 5, tint: .75 + hash(seed * 7 + i) * .3 });
+  }
+}
+
+/* ---------- the Lich's lair (SPEC §12.4) ---------- */
+
+const BOOKS = ['bookRed', 'bookGreen', 'bookBlue', 'bookBrown', 'bookPurple'];
+
+/** A row of books standing on a shelf from x0 to x1 at height y (along x, spines toward +z at z), varied by `seed`. */
+function bookRow(k: Kit, x0: number, x1: number, y: number, z: number, maxH: number, seed: number): void {
+  for (let x = x0, i = 0; x < x1 - .04; i++) {
+    const w = .04 + hash(seed * 31 + i) * .05, h = maxH * (.65 + hash(seed * 17 + i) * .35);
+    if (hash(seed * 7 + i) < .08) { x += w * 1.5; continue; }
+    const lean = hash(seed * 13 + i) < .06 ? .3 : 0;
+    k.box(BOOKS[Math.floor(hash(seed * 3 + i) * BOOKS.length)], [w, h, .2], { at: [x + w / 2 + lean * h * .5, y + h / 2, z], rot: [0, 0, -lean], tint: .75 + hash(i + seed) * .35, r: .006 });
+    x += w + .004 + lean * h * .6;
+  }
+}
+
+/** A tall freestanding bookcase (along x, its back at -z): oak frame, five shelves of books, a gap here and there. */
+export function bookcase(k: Kit, seed: number): void {
+  const w = 1.7, h = 2.5, d = .42;
+  k.box('woodDark', [w, h, .04], { at: [0, h / 2, -d / 2 + .02], tint: .6 });
+  for (const s of [-1, 1]) k.box('woodDark', [.08, h, d], { at: [s * (w / 2 - .04), h / 2, 0], tint: .8 });
+  k.box('woodDark', [w + .1, .1, d + .06], { at: [0, h + .02, 0], tint: .9 });
+  k.box('woodDark', [w, .14, d], { at: [0, .07, 0], tint: .7 });
+  for (let s = 0; s < 5; s++) {
+    const y = .14 + s * .47;
+    k.box('wood', [w - .14, .04, d - .04], { at: [0, y, 0], tint: .6 });
+    bookRow(k, -w / 2 + .1, w / 2 - .1, y + .02, .02, .36, seed * 11 + s);
+  }
+}
+
+/** Books heaped on the floor: a few stacks, one lying open on top, a couple fallen beside them. */
+export function bookPile(k: Kit, seed: number): void {
+  for (let s = 0; s < 3; s++) {
+    const n = 2 + Math.floor(hash(seed * 5 + s) * 5), bx = (s - 1) * .3 + (hash(seed + s) - .5) * .1, bz = (hash(seed * 9 + s) - .5) * .3;
+    for (let i = 0; i < n; i++) {
+      const w = .22 + hash(seed + s * 7 + i) * .1;
+      k.box(BOOKS[Math.floor(hash(seed * 13 + s * 5 + i) * BOOKS.length)], [w, .05, w * 1.35], { at: [bx, .025 + i * .052, bz], rot: [0, (hash(i * 3 + s) - .5) * .6, 0], tint: .7 + hash(i + s) * .35, r: .008 });
+    }
+  }
+  openBook(k, [.1, .03, .38], .4);
+}
+
+/** An open book lying at `at`, turned `ry`. */
+function openBook(k: Kit, at: V3, ry: number): void {
+  for (const s of [-1, 1]) {
+    k.box('bookRed', [.2, .02, .28], { at: [at[0] + Math.cos(ry) * s * .1, at[1], at[2] - Math.sin(ry) * s * .1], rot: [0, ry, s * .08], tint: .7 });
+    k.box('paper', [.18, .02, .26], { at: [at[0] + Math.cos(ry) * s * .095, at[1] + .018, at[2] - Math.sin(ry) * s * .095], rot: [0, ry, s * .12] });
+  }
+}
+
+/** A long reading table (along x) with an open book, a stack of books, a candle stub in its holder, loose pages. */
+export function readingTable(k: Kit, seed: number): void {
+  k.box('woodDark', [1.7, .07, .82], { at: [0, .78, 0], tint: .85, r: .02 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box('woodDark', [.08, .75, .08], { at: [sx * .74, .375, sz * .33], tint: .7 });
+  k.box('woodDark', [1.5, .05, .05], { at: [0, .16, 0], tint: .6 });
+  openBook(k, [-.2, .83, .05], (hash(seed) - .5) * .5);
+  for (let i = 0; i < 4; i++) k.box(BOOKS[Math.floor(hash(seed * 3 + i) * BOOKS.length)], [.26, .05, .34], { at: [.55, .84 + i * .052, -.1], rot: [0, (hash(seed + i) - .5) * .5, 0], tint: .75 + hash(i) * .3, r: .008 });
+  k.limb('iron', [.25, .815, -.2], [.25, .83, -.2], .06, .06, { seg: 8 });
+  k.limb('candle', [.25, .83, -.2], [.25, .9, -.2], .025, .022, { seg: 6 });
+  k.ball('dark', [-.7, .84, -.25], [.04, .04, .04], { seg: 6 });
+  for (let i = 0; i < 3; i++) k.sheet('paperTwo', [[0, 0], [.2, 0], [.2, .27], [0, .27]], { at: [-.55 + i * .2 + hash(seed + i) * .1, .817 + i * .002, .1 + hash(i) * .1], rot: [-PI / 2, 0, hash(seed * 7 + i) * 2] });
+}
+
+/** A high-backed chair. */
+export function chair(k: Kit): void {
+  k.box('woodDark', [.46, .05, .44], { at: [0, .46, 0], tint: .8, r: .015 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box('woodDark', [.05, .46, .05], { at: [sx * .19, .23, sz * .18], tint: .7 });
+  for (const sx of [-1, 1]) k.box('woodDark', [.05, .7, .05], { at: [sx * .19, .83, -.2], tint: .7 });
+  k.box('woodDark', [.4, .32, .03], { at: [0, .98, -.2], tint: .75 });
+}
+
+/** Where `candelabra` holds its candles' wicks. */
+export const CANDELABRA: readonly V3[] = [[-.26, 1.74, 0], [0, 1.84, 0], [.26, 1.74, 0]];
+
+/** A standing iron candelabrum: three feet, a tall stem, three arms with candles. */
+export function candelabra(k: Kit): void {
+  for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; k.limb('iron', [0, .1, 0], [Math.cos(a) * .25, 0, Math.sin(a) * .25], .02, .02, { seg: 4 }); }
+  k.limb('iron', [0, 0, 0], [0, 1.5, 0], .025, .02, { seg: 6 });
+  k.tube('iron', [[-.26, 1.6, 0], [-.2, 1.5, 0], [0, 1.48, 0], [.2, 1.5, 0], [.26, 1.6, 0]], .014, { seg: 4 });
+  k.limb('iron', [0, 1.48, 0], [0, 1.7, 0], .016, .016, { seg: 4 });
+  for (const [x, y, z] of CANDELABRA) {
+    k.lathe('iron', [[0, y - .2], [.05, y - .19], [.04, y - .16]], { at: [x, 0, z], seg: 8 });
+    k.limb('candle', [x, y - .17, z], [x, y - .02, z], .022, .02, { seg: 6 });
+  }
+}
+
+/** An alchemist's table: flasks and a retort glowing green and violet, a mortar, books and a skull. */
+export function alchemyTable(k: Kit, seed: number): void {
+  k.box('woodDark', [1.3, .06, .7], { at: [0, .78, 0], tint: .8, r: .02 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box('woodDark', [.07, .75, .07], { at: [sx * .56, .375, sz * .28], tint: .7 });
+  for (let i = 0; i < 4; i++) {
+    const g = hash(seed + i) < .5 ? 'glassG' : 'glassP', x = -.45 + i * .22, r = .06 + hash(seed * 3 + i) * .04;
+    k.ball(g, [x, .81 + r, (hash(i) - .5) * .3], r, { seg: 8 });
+    k.limb(g, [x, .81 + r * 1.8, (hash(i) - .5) * .3], [x, .81 + r * 1.8 + .1, (hash(i) - .5) * .3], .015, .012, { seg: 5 });
+  }
+  k.ball('glassP', [.4, .9, .05], .09, { seg: 8 });
+  k.tube('glassP', [[.4, .98, .05], [.42, 1.08, .05], [.55, 1.02, .1]], .015, { seg: 4 });
+  k.lathe('urnStone', [[0, 0], [.07, 0], [.08, .08], [.06, .09]], { at: [.1, .81, -.2], seg: 8 });
+  skull(k, [-.15, .81, -.22], .8, .5);
+}
+
+/** An open book with its pages spread, for floating in the air. */
+export function floatingBook(k: Kit): void { openBook(k, [0, 0, 0], 0); }

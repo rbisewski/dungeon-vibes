@@ -5,6 +5,8 @@ import { S } from '../render/buckets';
 import { gBox, gCircle, gCyl, gDode, gPlane, gSph } from '../render/geometry';
 import { SK } from './propKit';
 import { barrel, crate, hash } from './propModels';
+import { T } from './consts';
+import { themeFor } from './themes';
 
 /** Which of two colourings a prop at (x, z) gets; from its position, so level generation draws no extra numbers. */
 export const variant = (x: number, z: number): number => hash(Math.floor(x * 7.3 + z * 13.1)) < .5 ? 0 : 1;
@@ -22,8 +24,16 @@ export function propBones(x: number, z: number): void {
   for (let k = 0; k < ri(2, 4); k++) S('bone', gCyl(.03, .025, .38, 5), x + rr(-.5, .5), .03, z + rr(-.5, .5), R() * TAU, PI / 2);
   if (R() < .6) S('bone', gSph(.11, 7, 6), x + rr(-.4, .4), .09, z + rr(-.4, .4), R() * TAU, rr(-.5, .5), 0, 1, .9, 1.1);
 }
+/**
+ * Wall tiles (index) carrying something on a face: a torch, a banner or a catacomb niche. They keep their full height
+ * (no collapse), and catacomb niches keep clear of them.
+ */
+export const wallFixtures = new Set<number>();
+
+/** A torch or banner on the wall face at (fx, fz), facing (nx, nz); in the catacombs banners hang faded and torn, in the dens they are webs. */
 export function wallFace(fx: number, fz: number, nx: number, nz: number, kind: 'torch' | 'banner'): void {
   const ry = Math.atan2(nx, nz);
+  wallFixtures.add(Math.round((fz - nz) / T) * G.L.W + Math.round((fx - nx) / T));
   if (kind === 'torch') {
     S('iron', gBox(.18, .32, .06), fx + nx * .03, 1.72, fz + nz * .03, ry);
     S('iron', gBox(.05, .05, .32), fx + nx * .18, 1.7, fz + nz * .18, ry);
@@ -33,8 +43,11 @@ export function wallFace(fx: number, fz: number, nx: number, nz: number, kind: '
     G.L.flames.push({ ...p, s: 1, seed: R() });
     G.L.lights.push({ x: p.x + nx * .25, y: p.y + .2, z: p.z + nz * .25, base: 16, cold: false, seed: R() * 100, d: 0 });
   } else if (kind === 'banner') {
+    const theme = themeFor(G.L.depth);
+    // the dens have no banners: a sheet of web hangs there instead
+    if (theme === 'dens') { S('web', gPlane(1.5, 2), fx + nx * .06, 1.6, fz + nz * .06, ry); return; }
     S('iron', gCyl(.025, .025, 1.05, 5), fx + nx * .08, 2.6, fz + nz * .08, ry, 0, PI / 2);
-    S('banner', gPlane(.9, 1.7), fx + nx * .1, 1.75, fz + nz * .1, ry);
+    S(theme === 'catacombs' ? 'bannerOld' : 'banner', gPlane(.9, 1.7), fx + nx * .1, 1.75, fz + nz * .1, ry);
   }
 }
 export function propBrazier(x: number, z: number, big = 1): void {

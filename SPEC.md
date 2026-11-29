@@ -1308,12 +1308,14 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
 | Where | Track | Key | Tempo | Character |
 |---|---|---|---|---|
 | Town | Hearth | D dorian, 3/4 | 84 | Lute waltz, wooden flute, frame drum; warm |
-| Depths 1–5 | The Descent | A minor | 64 | Harp arpeggios, low flute; melancholy |
-| Depths 6–10 | The Crypts | E phrygian | 56 | Pulsing bass, cold bells, distant choir, a drum every other bar |
-| Depths 11–15 | The Catacombs | C♯ harmonic minor | 50 | Choir, heartbeat, an out-of-tune music box |
-| Depths 16–20 | The Hollow | B locrian | 44 | Tritone clusters, far choir, bells bent out of tune, swells, whispers |
+| Depths 1–5 | The Cathedral | A minor | 64 | Harp arpeggios, low flute; melancholy |
+| Depths 6–10 | The Catacombs | E phrygian | 56 | Pulsing bass, cold bells, distant choir, a drum every other bar |
+| Depths 11–15 | The Spider Dens | C♯ harmonic minor | 50 | Choir, heartbeat, dry skittering runs of muted ticks flitting across the stereo field |
+| Depths 16–20 | The Lich's Lair | B locrian | 44 | Tritone clusters, far choir, a slow reedy organ, bells bent out of tune, glassy arcane chimes, swells, whispers |
 | Depths 21–25 | The Abyss | A octatonic | 40 | Moving drone, low choir, gongs, slow heartbeat, a broken lullaby, whispers |
 | Depth 26+ | The Heart of the Dark | G, tritone-laden | 36 | Tolling bell, choir clusters, racing heart, many whispers, rare dissonant stabs |
+
+The four dungeon tracks to depth 20 share their names with the level themes of their bands (§12.4).
 
 - **Changes:** moving to a depth in another band, or between the town and the dungeon, crossfades over 3.5 s.
 - **Level:** the music sits under the effects (0.55 of the master gain). The deep tracks are mixed about 3 dB quieter than the town. The MUSIC setting mutes it alone; SOUND mutes everything.
@@ -1460,6 +1462,37 @@ Ours mixes room styles within every level instead (`world/layout.ts`).
 - **Checked:**
   - Tests: over 18 depth/seed pairs, room cells match the tile map, every walkable tile is reachable, and the stairs room is reachable only through its door; all eight styles appear at depths 1 and 14, with halls and caves at least 1.5× as common at depth 14.
   - Simulation: AUTO cleared depths 1–16 and 20 (every boss, the Ember Lich twice) in 170–400 s of game time each.
+
+### 12.4 Level themes [USER: "different graphics, textures and style for the levels every 5 or so", four styles; looks OURS]
+
+Every five depths the dungeon takes on a new look (`world/themes.ts`), each band ending in its boss and matching its music (§10.10): the Cathedral (1–5), the Catacombs (6–10), the Spider Dens (11–15) and the Lich's Lair (16–20). Deeper depths use the Cathedral. Each theme's dressing is its own module (`catacombs.ts`, `dens.ts`, `lair.ts`) on shared helpers (`dressing.ts`).
+
+- **A theme sets:** the wall, wall-top, pillar and floor materials; the per-depth stone tints; the floor's moss; the ambient light's colour and strength; the mist; the share of collapsed walls; and whether walls are rough earth throughout.
+- **Band names:** the first depth of a band toasts its name (THE CATACOMBS) unless a boss is announced there.
+- **Cathedral (1–5):** the dungeon as before: dressed brick, flagstones, banners, mossy floors.
+- **Catacombs (6–10), "partly collapsed and faded":**
+  - **Masonry:** small pale stones in uneven courses, faded under flaking patches of lime plaster, with stones fallen out, cracks, grime run down the joints and dust gathered low down. The floor is pale, worn, dusty flagstones, some carved with a cross. Little moss, a cold grey-green ambient (0.9× as bright), thicker mist (0.95).
+  - **Collapse:** 28 % of masonry blocks stand at 35–75 % height, with broken stones along their tops and rubble spilled onto the floor beside them. Blocks carrying a torch, banner or niche, or framing a door or the up stairs, stay whole.
+  - **Banners** hang bleached, holed and torn.
+  - **Burial niches:** up to 5 per room on the north and west walls (masonry rooms), and now and then along corridors: two stone-framed loculi, one above the other, each holding a rope-bound shrouded body or a skull and bones; candles burn on some lower sills.
+  - **Coffins:** 0–2 per room against the north or west wall, lid toward the room. A coffin opens like a chest when the hero comes near: the lid bursts open in a cloud of grave dust with a groan and a slam. 40 % hold a skeleton, which climbs out and attacks (with a rattle of bones); the rest hold 2–9 gold and, at half the chest rate, an item.
+  - **Burial urns:** clusters of 1–3 by the walls, in red clay or grey stone. They break like barrels (same loot), shattering into sherds with a sharp clay crack.
+  - **Also:** a heap of skulls and bones in a corner (some with candles burning on it), headstones against the north wall, cracked grave slabs set in the floor, candle clusters with a dim warm light, scattered skulls and bones, and the dead sitting slumped against the walls.
+  - **More undead:** about half the rooms other than the start and stairs rooms gain 1–2 more skeletons, skeleton archers or zombies.
+- **Spider Dens (11–15), "a cavern dug out of the ground, walking through tunnels":**
+  - **Earth:** every wall, cave rooms included, is lumpy dug earth: soft strata of loam with stones and roots set in it, gouged by picks and claws, old silk in the hollows; blocks are turned and up to 16 % wider and 0.9–1.35× as tall, like cave rock. The floor is dark trodden earth with gravel and strands of silk. Pillars are columns of stacked lumpy rock. Almost no moss, a dim brown ambient (0.85× as bright), mist 0.85.
+  - **Tunnels:** mine timbers (two posts and a beam overhead, see-through when the hero is beneath) prop the straight corridors every few tiles; roots hang down the walls; now and then a web is strung across a tunnel overhead.
+  - **Webs:** great webs across room corners (not the one nearest the camera), sheets of silk over the floor, and webs hanging where banners would be.
+  - **In the rooms:** burrows at the foot of the walls, glowing pale blue-green fungi (the first cluster in a room casts a faint cold light), loose rocks and bones; boulders in the corners round the rooms into caverns; clutches of spider eggs; one of the spiders' victims slumped against a wall under a veil of web.
+  - **Cocoons:** silk-wrapped victims standing by the walls in ones and twos (some with a skull showing). They break like barrels (same loot), tearing open with a wet rip into torn silk and bones.
+  - **More spiders:** about 60 % of the rooms other than the start and stairs rooms gain 1–2 more Giant Spiders (on depths 11–12, a bat 20 % of the time).
+- **Lich's Lair (16–20), "an abandoned library":**
+  - **Walls:** large dark ashlar over panelled oak wainscot; 45 % of the masonry blocks are instead whole walls of bookcases (oak posts, crown and plinth, six shelves of books in faded bindings with gilt bands, gaps and leaning books, dust). Walls carrying a torch or banner, or framing a door or the up stairs, keep the stone. Dark oak floorboards under dust; pillars in the dark stone. No moss, a cold violet ambient (0.9× as bright), mist 1.0.
+  - **Furniture (blocking):** 0–3 freestanding bookcases with their backs to the walls; a lectern (its candle lit) or an alchemist's table with glowing green and violet flasks, a retort, a mortar and a skull; a reading table with an open book, a stack of books, a candle and loose pages, with high-backed chairs around it (some knocked over); a standing iron candelabrum, lit; now and then a bookcase thrown down on its back with its books spilled.
+  - **On the floor (walk-over):** long worn red rugs down big rooms, book piles, loose pages, cobwebs in the corners.
+  - **Summoning circles:** 1–3 per level, each in a room other than the start and stairs rooms on a clear 3×3 patch: a turning, pulsing blood-red sigil over a pool of blood, ringed by four candle clusters, with 1–3 open books floating and turning in the air above it, shedding violet motes, and red sparks rising. When the hero first comes within 4.5 m, the circle wakes with a boom and a roar of fire, and three of the Lich's demons (Fallen) climb out of it and attack. A circle wakes once; the level's save remembers it (`summoned` in the level delta).
+  - **Demons:** about 35 % of the rooms other than the start and stairs rooms gain a pack of Fallen (3–5). On these depths the Fallen are their last subtype, now tinted a hellish red.
+- **Saved levels keep matching:** a theme's dressing (and the catacombs' collapse, the dens' lumpy walls and pillars, the lair's bookcase walls) draw from a second random stream seeded from the level's seed, never the level's own. Non-blocking dressing is placed before the walls are built; anything that blocks a cell is placed after the level's monsters, on cells no monster stands on. The level's own chests, barrels, traps and monsters therefore generate exactly as before (checked against the previous build on depths 5–21 for two run seeds), and coffins, urns, cocoons and the extra monsters come after them in their lists, so saved deltas still apply.
 
 ---
 

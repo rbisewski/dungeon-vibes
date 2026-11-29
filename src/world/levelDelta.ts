@@ -20,6 +20,8 @@ export interface LevelDelta {
   chests: number[];
   /** Indices into `Level.barrels` that were broken (absent in saves from before barrels broke). */
   barrels?: number[];
+  /** Indices into `Level.circles` (the lair's summoning circles) that have called up their demons. */
+  summoned?: number[];
   /** Indices into `Level.traps` a Thief disarmed. */
   disarmed: number[];
   unlocked: boolean;
@@ -40,6 +42,7 @@ export function captureLevel(): LevelDelta {
     disarmed: L.traps.flatMap((t, i) => (t.disabled ? [i] : [])),
     unlocked: !L.locked,
     visited: L.rooms.flatMap((r, i) => (r.visited ? [i] : [])),
+    summoned: L.circles.flatMap((c, i) => (c.fired ? [i] : [])),
   };
 }
 
@@ -56,6 +59,7 @@ export function applyLevel(d: LevelDelta): void {
   for (const i of d.barrels ?? []) { const b = L.barrels[i]; if (b && !b.broken) setBroken(b); }
   for (const i of d.disarmed) { const t = L.traps[i]; if (t) t.disabled = true; }
   for (const i of d.visited) { const r = L.rooms[i]; if (r) r.visited = true; }
+  for (const i of d.summoned ?? []) { const c = L.circles[i]; if (c) c.fired = true; }
   const door = L.lockedDoor;
   if (d.unlocked && L.locked && door) {
     L.locked = false; door.locked = false; L.tiles[door.tz * L.W + door.tx] = 3; if (door.glow) door.glow.visible = false;

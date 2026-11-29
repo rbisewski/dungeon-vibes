@@ -39,17 +39,23 @@ export interface LightSrc { x: number; y: number; z: number; base: number; cold:
 export interface FlameSpec { x: number; y: number; z: number; s: number; seed: number }
 export interface PropBlock { x: number; z: number; r: number }
 
+/** What a breakable object is (SPEC §6.3, §12.4). */
+export type BreakKind = 'barrel' | 'urn' | 'cocoon';
+
 /**
  * A breakable dungeon barrel (SPEC §6.3). `whole` is the intact model, hidden once broken. `tile`: the cell its
- * cluster blocks, freed once every barrel on it is broken; -1 when a crate shares the cell.
+ * cluster blocks, freed once every barrel on it is broken; -1 when a crate shares the cell. `kind`: a barrel, a
+ * catacomb burial urn that shatters like pottery, or a spider-den cocoon that tears open (SPEC §12.4).
  */
-export interface Barrel { g: THREE.Group; whole: THREE.Group; x: number; z: number; v: number; tile: number; broken: boolean }
+export interface Barrel { g: THREE.Group; whole: THREE.Group; x: number; z: number; v: number; tile: number; broken: boolean; kind: BreakKind }
 
 export interface Chest {
   g: THREE.Group; lid: THREE.Group; glow: THREE.Sprite | null;
   open: boolean; t: number; x: number; z: number; isKey: boolean; gold: number; /** Rolled at creation: the chest also holds an item. */ hasItem: boolean;
   /** A bookshelf (D1 bookcase): opening it drops one book instead of gold. */
   shelf: boolean;
+  /** A catacomb coffin (SPEC §12.4): its lid bursts open, and with `ambush` a skeleton climbs out. */
+  coffin: boolean; ambush: boolean;
 }
 export interface Door {
   pivot: THREE.Group; axis: Axis; sign: number; open: number; locked: boolean;
@@ -98,6 +104,10 @@ export interface Level extends Layout {
   descendWarned: boolean;
   debris: Debris[]; decals: Decal[]; lights: LightSrc[]; flames: FlameSpec[];
   pillars: { x: number; z: number }[]; runes: THREE.Mesh[]; moons: { x: number; z: number }[];
+  /** Lich's-lair summoning circles (SPEC §12.4): each calls up demons once, when the hero first comes near. */
+  circles: { o: THREE.Mesh; x: number; z: number; fired: boolean }[];
+  /** Things floating in the air by magic (the lair's books): bobbing and turning about their height `y`. */
+  floaters: { o: THREE.Object3D; y: number; ph: number }[];
   disposeGeo: THREE.BufferGeometry[]; disposeInst: THREE.InstancedMesh[]; disposeMat: THREE.Material[];
   locked: boolean; fieldT: number; killsHere: number;
   /** `genId`s of generated monsters killed on this level (dead monsters leave `monsters` once their corpse is gone). */

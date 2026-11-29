@@ -57,6 +57,26 @@ export const MAT = {
   earth: new THREE.MeshStandardMaterial({ map: TEX.earth, bumpMap: TEX.earth, bumpScale: 1.8, roughness: 1, vertexColors: true }),
   // damp patches (roughness map) catch the torchlight
   floor: new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: TEX.floor, bumpScale: 1.6, roughness: 1, roughnessMap: TEX.floorRough, metalness: .05, vertexColors: true }),
+  // the catacombs (SPEC §12.4): pale, faded masonry and a dusty floor
+  cryptSide: new THREE.MeshStandardMaterial({ map: TEX.cryptWall, bumpMap: TEX.cryptWall, bumpScale: 2.6, roughness: .97 }),
+  cryptTop: new THREE.MeshStandardMaterial({ map: TEX.cryptWall, color: 0x6e6a60, roughness: 1 }),
+  cryptPillar: new THREE.MeshStandardMaterial({ map: TEX.cryptWall, bumpMap: TEX.cryptWall, bumpScale: 2.2, roughness: .97, color: 0xc8c2b4 }),
+  cryptFloor: new THREE.MeshStandardMaterial({ map: TEX.cryptFloor, bumpMap: TEX.cryptFloor, bumpScale: 1.4, roughness: 1, vertexColors: true }),
+  cryptStone: new THREE.MeshStandardMaterial({ map: TEX.cryptWall, bumpMap: TEX.cryptWall, bumpScale: 1.5, roughness: .97, color: 0xb4ae9e }),
+  bannerOld: new THREE.MeshStandardMaterial({ map: TEX.bannerOld, side: THREE.DoubleSide, alphaTest: .5, roughness: 1 }),
+  // the spider dens (SPEC §12.4): dug earth
+  denSide: new THREE.MeshStandardMaterial({ map: TEX.denWall, bumpMap: TEX.denWall, bumpScale: 3, roughness: 1 }),
+  denTop: new THREE.MeshStandardMaterial({ map: TEX.denWall, color: 0x6a5a48, roughness: 1 }),
+  denPillar: new THREE.MeshStandardMaterial({ map: TEX.denWall, bumpMap: TEX.denWall, bumpScale: 3, roughness: 1, color: 0xc0a890 }),
+  denFloor: new THREE.MeshStandardMaterial({ map: TEX.denFloor, bumpMap: TEX.denFloor, bumpScale: 2, roughness: 1, vertexColors: true }),
+  denRock: new THREE.MeshStandardMaterial({ map: TEX.denWall, bumpMap: TEX.denWall, bumpScale: 2.4, roughness: 1, color: 0xb09a80 }),
+  // the Lich's lair (SPEC §12.4): dark ashlar over oak panelling, walls of bookcases, oak boards, rugs
+  lairSide: new THREE.MeshStandardMaterial({ map: TEX.lairWall, bumpMap: TEX.lairWall, bumpScale: 1.8, roughness: .92 }),
+  lairTop: new THREE.MeshStandardMaterial({ map: TEX.lairWall, color: 0x4a4450, roughness: 1 }),
+  lairPillar: new THREE.MeshStandardMaterial({ map: TEX.lairWall, bumpMap: TEX.lairWall, bumpScale: 1.6, roughness: .9, color: 0xb8b0c0 }),
+  lairFloor: new THREE.MeshStandardMaterial({ map: TEX.lairFloor, bumpMap: TEX.lairFloor, bumpScale: 1.2, roughness: .85, vertexColors: true }),
+  shelfSide: new THREE.MeshStandardMaterial({ map: TEX.shelves, bumpMap: TEX.shelves, bumpScale: 2, roughness: .9 }),
+  rug: new THREE.MeshStandardMaterial({ map: TEX.rug, alphaTest: .5, roughness: 1 }),
   stone: new THREE.MeshStandardMaterial({ map: TEX.wall, bumpMap: TEX.wall, bumpScale: 1.5, roughness: .95, color: 0xaaa296 }),
   wood: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: TEX.wood, bumpScale: 1, roughness: .85 }),
   iron: new THREE.MeshStandardMaterial({ color: 0x45454c, roughness: .5, metalness: .55 }),
@@ -81,9 +101,9 @@ const potionGlass = (color: number, emissive: number) => new THREE.MeshStandardM
 const RED = potionGlass(0xa01828, 0x400008), BLUE = potionGlass(0x2040c0, 0x081040), PURPLE = potionGlass(0x8a30b0, 0x2a0840);
 export const POTION_MAT: Record<PotionId, THREE.Material> = { heal: RED, fullHeal: RED, mana: BLUE, fullMana: BLUE, rejuv: PURPLE, fullRejuv: PURPLE };
 // walls and pillars between the camera and the hero turn see-through (SPEC §10.6)
-for (const m of [MAT.wallSide, MAT.wallTop, MAT.pillar, MAT.rockSide, MAT.rockTop]) applyFade(m, WALL_FADE, 17, 23);
+for (const m of [MAT.wallSide, MAT.wallTop, MAT.pillar, MAT.rockSide, MAT.rockTop, MAT.cryptSide, MAT.cryptTop, MAT.cryptPillar, MAT.denSide, MAT.denTop, MAT.denPillar, MAT.lairSide, MAT.lairTop, MAT.lairPillar, MAT.shelfSide]) applyFade(m, WALL_FADE, 17, 23);
 // wall textures follow world position, so brick courses and rock strata run on across blocks (SPEC §10.6)
-for (const m of [MAT.wallSide, MAT.wallTop, MAT.rockSide, MAT.rockTop]) worldUV(m);
+for (const m of [MAT.wallSide, MAT.wallTop, MAT.rockSide, MAT.rockTop, MAT.cryptSide, MAT.cryptTop, MAT.denSide, MAT.denTop, MAT.lairSide, MAT.lairTop, MAT.shelfSide]) worldUV(m);
 
 /**
  * Maps an instanced block material's textures from world position instead of per face: sides by the horizontal
@@ -130,6 +150,8 @@ export const beamMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
 });
 export const runeMat = new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0x3a7cff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+/** A blood-red summoning circle in the Lich's lair (SPEC §12.4); its opacity pulses (update.ts). */
+export const summonMat = new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xff2a14, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 export const grateMat = new THREE.MeshBasicMaterial({ map: TEX.grate, color: 0x6a88c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 export const trailMat = new THREE.ShaderMaterial({
   uniforms: { uA: { value: 0 }, uCur: { value: 0 } },
