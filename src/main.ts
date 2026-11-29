@@ -4,14 +4,15 @@ import '@fontsource/cinzel-decorative/700.css';
 import './style.css';
 import { render, h } from 'preact';
 import { Hud } from './ui/Hud';
-import { soundOn } from './ui/store';
 import { Snd } from './audio/sound';
+import { Music, trackForDepth } from './audio/music';
+import { menuStep } from './game/classSelect';
 import { G } from './game/state';
 import { createHero } from './actors/hero';
 import { buildLevel } from './world/level';
 import { spawnMonster } from './actors/monsters';
 import { simulate, startLoop } from './game/loop';
-import { openTitle } from './game/title';
+import { openTitle, titleOpen } from './game/title';
 import { saveGame } from './game/save';
 import { camera, renderer } from './render/renderer';
 import { camTarget } from './render/cameraRig';
@@ -20,9 +21,16 @@ import { circleBlocked, clearLine } from './world/nav';
 
 render(h(Hud, null), document.getElementById('ui')!);
 
-addEventListener('pointerdown', () => { Snd.init(); soundOn.value = true; }, { once: true });
-// iOS only lets audio start from the end of a touch; init() on an existing context resumes it.
-addEventListener('pointerup', () => Snd.init(), { once: true });
+// Browsers only let audio start from a user gesture, so sound starts with the first click, tap or key that allows it
+// (iOS: the end of a touch; Esc is not a gesture) and the listeners go once it plays.
+const unlock = (): void => {
+  Snd.init();
+  if (Snd.running) for (const t of ['pointerdown', 'pointerup', 'keydown']) removeEventListener(t, unlock, true);
+};
+for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, unlock, true);
+
+// The town's music plays over the title screen and class select too; in play, the track follows the depth.
+Music.start(() => (titleOpen.value || menuStep.value ? 'town' : trackForDepth(G.depth)));
 
 // A placeholder hero lets depth 1 build behind the title screen and class select, which replace it.
 G.hero = createHero('warrior', '');

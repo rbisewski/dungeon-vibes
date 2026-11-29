@@ -92,4 +92,3 @@ export function tickToast(dt: number): void {
 
 /** Full-screen black overlay opacity used by level transitions. */
 export const fade = signal(1);
-export const soundOn = signal(false);

@@ -6,7 +6,7 @@ import { itemIcon } from '../art/itemIcons';
 import { itemName } from '../rules/inventory';
 import { beltClick, beltInfo, invVersion, openPanel, quickDrink, togglePanel } from './actions';
 import { CharacterPanel } from './CharacterPanel';
-import { fade, hud, isOpen, openPanels, soundOn, toastOn, toastSub, toastText } from './store';
+import { fade, hud, isOpen, openPanels, toastOn, toastSub, toastText } from './store';
 import { InventoryPanel } from './InventoryPanel';
 import { SpellbookPanel } from './SpellbookPanel';
 import { skillIcon, spellIcon } from '../art/itemIcons';
@@ -199,18 +199,9 @@ function Fade() {
   return <div id="fade" style={{ opacity: fade.value.toFixed(3) }} />;
 }
 
-function SoundPrompt() {
-  const on = soundOn.value;
-  return (
-    <div id="snd" class={'px plaque' + (on ? ' off' : '')} title="Enable sound">
-      <Pix img={ICON.sound} scale={2} /><span>{touchUi.value ? 'TAP' : 'CLICK'} FOR SOUND</span>
-    </div>
-  );
-}
-
 export function Hud() {
-  if (titleOpen.value) return (<><Fade /><TitleScreen /><SoundPrompt /></>);
-  if (menuStep.value) return (<><Fade /><ClassSelect /><SoundPrompt /></>);
+  if (titleOpen.value) return (<><Fade /><TitleScreen /></>);
+  if (menuStep.value) return (<><Fade /><ClassSelect /></>);
   return (
     <>
       <GroundLabels />
@@ -229,7 +220,6 @@ export function Hud() {
       {isOpen('shop') && <ShopPanel />}
       {openPanels.value.length > 0 && !isOpen('menu') && <div id="paused" class="disp">PAUSED</div>}
       <Fade />
-      <SoundPrompt />
     </>
   );
 }

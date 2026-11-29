@@ -16,9 +16,10 @@ interface Voice {
 export interface NoiseVoice extends Voice { type?: BiquadFilterType; f?: number; q?: number }
 export interface ToneVoice extends Voice { wave?: OscillatorType; f: number }
 
-interface Graph { ctx: AudioContext; out: GainNode; rev: GainNode; nb: AudioBuffer }
+/** The shared audio graph: the context, the master gain (sound setting), the effects reverb send, a noise buffer. */
+export interface Graph { ctx: AudioContext; out: GainNode; rev: GainNode; nb: AudioBuffer }
 
-/** Procedural WebAudio: a droning bed plus one-shot filtered-noise and oscillator voices. */
+/** Procedural WebAudio: a wind bed plus one-shot filtered-noise and oscillator voices. Music (music.ts) plays into the same master gain. */
 class SoundEngine {
   private g: Graph | null = null;
   on = false;
@@ -29,6 +30,11 @@ class SoundEngine {
     this.volume = v;
     if (this.g) this.g.out.gain.value = v;
   }
+
+  /** The audio context has started (after `init` from a user gesture). */
+  get running(): boolean { return this.g?.ctx.state === 'running'; }
+  /** The graph once started and audible (null before `init` or while suspended), for the music scheduler. */
+  get live(): Graph | null { return this.g?.ctx.state === 'running' ? this.g : null; }
 
   /** Must run from a user gesture (browser autoplay policy). */
   init(): void {
@@ -44,13 +50,6 @@ class SoundEngine {
     const wet = c.createGain(); wet.gain.value = 0.3; conv.connect(wet); wet.connect(comp);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
-    // drone
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(0.075, c.currentTime + 4);
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 150; lp.Q.value = 2;
-    const drone: [number, OscillatorType, number][] = [[55, 'sawtooth', 0.3], [55.6, 'sawtooth', 0.3], [82.6, 'triangle', 0.25], [27.5, 'sine', 0.9]];
-    for (const [f, type, v] of drone) { const o = c.createOscillator(); o.type = type; o.frequency.value = f; const og = c.createGain(); og.gain.value = v; o.connect(og); og.connect(lp); o.start(); }
-    const lfo = c.createOscillator(); lfo.frequency.value = 0.06; const lg = c.createGain(); lg.gain.value = 70; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    lp.connect(g); g.connect(out);
     // wind
     const n = c.createBufferSource(); n.buffer = nb; n.loop = true;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 300; bp.Q.value = 0.7;

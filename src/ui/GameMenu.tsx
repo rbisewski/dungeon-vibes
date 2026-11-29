@@ -51,6 +51,7 @@ export function GameMenu() {
     { label: 'RESUME', act: closePanels },
     { label: 'DAMAGE NUMBERS', state: s.damageNumbers ? 'ON' : 'OFF', act: () => setSetting('damageNumbers', !settings.value.damageNumbers) },
     { label: 'SOUND', state: s.sound ? 'ON' : 'OFF', act: () => setSetting('sound', !settings.value.sound) },
+    { label: 'MUSIC', state: s.music ? 'ON' : 'OFF', act: () => setSetting('music', !settings.value.music) },
     { label: 'SAVE AND QUIT', act: quitToTitle },
   ];
   const [sel, setSelState] = useState(0);

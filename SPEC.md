@@ -1278,9 +1278,10 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
     - **Class select:** the class list and blurb, and the class's attributes, life, mana and skill. The name entry joins the second box on the second step.
     - Below the boxes: text actions (CONTINUE / NEW HERO / DELETE, or OK / START / BACK), then a footer with the keys.
     - Class select also takes Up and Down.
-  - **Esc menu:** RESUME, DAMAGE NUMBERS, SOUND, SAVE AND QUIT, with sigils on the selected entry, and the controls.
+  - **Esc menu:** RESUME, DAMAGE NUMBERS, SOUND, MUSIC, SAVE AND QUIT, with sigils on the selected entry, and the controls.
 - **No keyboard cursor:** [USER] the blue keyboard cursor in the inventory, stash and shop list is gone, along with arrow-key inventory control (§10.2).
-- **Also restyled:** the boss bar (a plaque above the control bar), the toast (carved capitals), the sound prompt (a plaque), ground labels (a thin gold edge), and PAUSED (carved capitals, hidden while the menu is open).
+- **Also restyled:** the boss bar (a plaque above the control bar), the toast (carved capitals), ground labels (a thin gold edge), and PAUSED (carved capitals, hidden while the menu is open).
+- **No sound prompt [USER]:** sound starts with the first click, tap or key press the browser accepts as a gesture (autoplay policy), without an on-screen prompt.
 
 ### 10.9 Touch screens [USER: "improve the controls on mobile"; choices OURS]
 
@@ -1291,12 +1292,31 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
   - These go through `core/input.ts` like the keyboard, so with the `?auto` debug flag (§14) movement, attack, skill and spell take control from AUTO; drinking does not (as with the belt).
 - **Potions:** the POTION button and a tap on the life or mana orb drink the potion `bestPotion` picks for that need (the same choice AUTO makes: partial before full, full first below 20 % life; pure mana before Rejuvenation), from the belt first, then the backpack. A tap at full life or mana, or during the drink animation, drinks nothing, so a stray tap does not waste a potion. Badges on the orbs count the life and mana potions carried. Belt slots grow to 40 px.
 - **Gestures:** a tap is a left-click; a hold (420 ms, cancelled by a drag so lists still scroll) is a right-click: use, equip, sell, send across, unequip. The browser's own long-press menu is suppressed. A belt tap drinks or reads and a hold names the item; with the inventory open a tap moves items and a hold drinks. In a shop the first tap shows a ware and a second tap buys it.
-- **Wording:** footers, description hints, the Esc menu's control list and the sound prompt name taps and holds instead of keys; keyboard-only footers (title, class select, menu) and the key digits are hidden.
+- **Wording:** footers, description hints and the Esc menu's control list name taps and holds instead of keys; keyboard-only footers (title, class select, menu) and the key digits are hidden.
 - **Small screens:**
   - The control bar scales down to fit the width (and heights under 430 px); `--bar` tracks its height on screen. In narrow portrait it wraps, belt and experience above the orbs.
   - Under 760 px wide, side panels form one centred column; a pair (stash or shop with the inventory, sheet with the inventory) stacks, each half the height.
   - Under 500 px high, panel footers are dropped so bodies keep their rows (bodies scroll).
   - Safe-area insets keep the HUD clear of notches and the home indicator.
+
+### 10.10 Music [USER: "a track for the town and one for every 5 levels, spookier the deeper"; compositions OURS]
+
+- **Procedural:** `audio/music.ts` synthesises every track live with WebAudio (no audio files): pads, plucked lute and harp, a wooden flute, bells and music box, bass, a wordless choir, drums, air swells and whispers, through a 5.5 s hall reverb. It replaces the old 55 Hz drone bed; the wind stays.
+- **Structure:** each track is a chord progression, one chord per bar. Motifs come from a random source seeded by the bar's place in a 16-bar cycle, so phrases repeat like a written tune; ambience (whispers, swells, stabs) never repeats exactly. Bars are scheduled 1.5 s ahead on the audio clock; a throttled background tab skips missed bars.
+- **Tracks** (the title screen and class select play the town's):
+
+| Where | Track | Key | Tempo | Character |
+|---|---|---|---|---|
+| Town | Hearth | D dorian, 3/4 | 84 | Lute waltz, wooden flute, frame drum; warm |
+| Depths 1–5 | The Descent | A minor | 64 | Harp arpeggios, low flute; melancholy |
+| Depths 6–10 | The Crypts | E phrygian | 56 | Pulsing bass, cold bells, distant choir, a drum every other bar |
+| Depths 11–15 | The Catacombs | C♯ harmonic minor | 50 | Choir, heartbeat, an out-of-tune music box |
+| Depths 16–20 | The Hollow | B locrian | 44 | Tritone clusters, far choir, bells bent out of tune, swells, whispers |
+| Depths 21–25 | The Abyss | A octatonic | 40 | Moving drone, low choir, gongs, slow heartbeat, a broken lullaby, whispers |
+| Depth 26+ | The Heart of the Dark | G, tritone-laden | 36 | Tolling bell, choir clusters, racing heart, many whispers, rare dissonant stabs |
+
+- **Changes:** moving to a depth in another band, or between the town and the dungeon, crossfades over 3.5 s.
+- **Level:** the music sits under the effects (0.55 of the master gain). The deep tracks are mixed about 3 dB quieter than the town. The MUSIC setting mutes it alone; SOUND mutes everything.
 
 ---
 
@@ -1400,7 +1420,7 @@ Saved to `localStorage['dv.save.v3']`. There are up to 6 character slots:
 - **Level delta:** floor items and gold (oldest normal-quality items dropped first beyond 200), grave piles, killed generated monsters (by spawn order in generation), opened chests and bookshelves, broken barrels (absent in older saves, read as none), disarmed traps, the unlocked door, and visited rooms. Living monsters come back at full health where they were generated; monsters added later (boss summons, hatchlings, slime splits) are not saved.
 - **When:** at the end of the descend and death transitions, every 30 s of game time, on Save and Quit, and when the page is hidden or closed (`pagehide`, `visibilitychange`), so a reload loses nothing.
 - **Title screen:** on start-up it lists the characters, last played first. Up/Down choose, Enter continues, N starts a new character (class select, disabled at 6), Delete asks to confirm with Y. With no characters the game opens class select directly; Esc in class select goes back to the title.
-- **Game menu (Esc):** Resume, Damage Numbers on/off, Sound on/off, Save and Quit to Title. It pauses like every panel. Settings live in `localStorage['dv.settings']`, apart from characters.
+- **Game menu (Esc):** Resume, Damage Numbers on/off, Sound on/off, Music on/off, Save and Quit to Title. It pauses like every panel. Settings live in `localStorage['dv.settings']`, apart from characters.
 - **Layout version [USER, after Phase 12]:** each character stores the generator its level deltas were recorded on (`layout`; absent = 1, the generator before room styles; now 2). A save from an older generator rebuilds its levels with the new layouts and keeps only what lay on the floor there, graves included. Kills, opened chests, broken barrels, disarmed traps, the unlocked door and explored rooms start over; the town keeps everything.
 - **Relocation:** floor items, graves and a Town Portal end restored onto a cell that is now rock move to the centre of the nearest walkable cell (`openSpot`). A hero saved inside rock starts at the start room, as before.
 
