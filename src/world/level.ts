@@ -161,10 +161,10 @@ function generate(depth: number): void {
   decorate();
   const boss = bossFor(depth);
   if (boss) dressArena(boss.id);
-  // exits: down to depth + 1 (behind the locked door), up to the level above (depth 1: town), an open portal's end
+  // exits: down to depth + 1 (behind the locked door), up to the level above (depth 1: town); an open portal's end
+  // comes last, so whether a portal is open never changes what the level generates
   L.exits.push({ kind: 'down', to: depth + 1, tx: L.stairs.tx, tz: L.stairs.tz, x: L.stairs.x, z: L.stairs.z, r: .85, open: true });
   if (up) { const x = up.tx * T, z = up.tz * T; propUpStairs(x, z, up.nx, up.nz); L.exits.push({ kind: 'up', to: depth - 1, tx: up.tx, tz: up.tz, x, z, r: .7, open: true }); }
-  if (G.portal?.depth === depth) { const [x, z] = openSpot(G.portal.x, G.portal.z); G.portal = { depth, x, z }; addPortalExit(x, z, 0); }
   const dress = DRESS[theme];
   if (dress) withRng(vr, dress.dress);
   buildFloor(tint, look); buildWalls(tint, look, vr); mergeBuckets(); mergePropBuckets();
@@ -237,6 +237,7 @@ function generate(depth: number): void {
     withRng(vr, () => { dress.furnish(); dress.haunt(placeIn); });
     mergeBuckets(); mergePropBuckets(); computeField();
   }
+  if (G.portal?.depth === depth) { const [x, z] = openSpot(G.portal.x, G.portal.z); G.portal = { depth, x, z }; addPortalExit(x, z, 0); }
   L.flameMesh = makeFlames(L.flames); L.group.add(L.flameMesh);
   L.monsters.forEach((m, i) => { m.genId = i; });
 }

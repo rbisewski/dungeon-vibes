@@ -1,8 +1,7 @@
 /**
- * Outdoor scenery for the town (SPEC §13): grass and cobbled paths instead of dungeon flagstones, the abbey façade
- * with the dungeon entrances, a palisade instead of walls, timber houses, pines and lantern posts. Everything draws
- * from the level's (fixed) seeded stream. Houses and trees are instanced so they squash when the hero walks behind
- * them, like dungeon walls.
+ * Outdoor scenery for the town (SPEC §13): grass and cobbled paths instead of dungeon flagstones, a palisade instead
+ * of walls, timber houses, pines and lantern posts. Everything draws from the level's (fixed) seeded stream. Houses
+ * and trees are instanced so they squash when the hero walks behind them, like dungeon walls.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,7 +12,7 @@ import { gBox, gCyl } from '../render/geometry';
 import { merged, type Kit } from '../actors/models/kit';
 import { CELL, PROPS, SK } from './propKit';
 import { rail, stake } from './propModels';
-import { archway, buttress, deadTree, house, merlon, pine, roseWindow } from './townModels';
+import { deadTree, house, pine } from './townModels';
 import { MAT } from '../render/materials';
 import { _e, _m4, _q, _s3, _v3 } from '../render/scratch';
 import { T } from './consts';
@@ -39,12 +38,11 @@ function quadMesh(cells: [number, number][], mat: THREE.Material, y: number, col
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; G.L.group.add(m); G.L.disposeGeo.push(g);
 }
 
-/** Grass everywhere (darker away from the square), cobbles on `paths`. Stairs tiles are left open. */
+/** Grass everywhere (darker away from the square), cobbles on `paths`. */
 export function buildTownGround(yard: Rect, paths: Set<number>): void {
-  const { W, H, tiles } = G.L, grass: [number, number][] = [], stone: [number, number][] = [];
+  const { W, H } = G.L, grass: [number, number][] = [], stone: [number, number][] = [];
   for (let z = -MARGIN; z < H + MARGIN; z++) for (let x = -MARGIN; x < W + MARGIN; x++) {
     const inside = x >= 0 && z >= 0 && x < W && z < H;
-    if (inside && tiles[z * W + x] === 6) continue;
     (inside && paths.has(z * W + x) ? stone : grass).push([x, z]);
   }
   const cx = (yard.x + yard.w / 2) * T, cz = (yard.y + yard.h / 2) * T, reach = Math.max(yard.w, yard.h) * T * .75;
@@ -53,31 +51,6 @@ export function buildTownGround(yard: Rect, paths: Set<number>): void {
     return fall * (.75 + vnoise(wx * .3, wz * .3) * .4);
   });
   quadMesh(stone, MAT.floor, .01, (wx, wz) => .8 + vnoise(wx * .5 + 9, wz * .5) * .25);
-}
-
-/** The ruined abbey: a tall stone façade along row `z` with an archway above each entrance column. */
-export function buildAbbey(x0: number, x1: number, z: number, entranceX: readonly number[]): void {
-  const FRONT = 4.6, BACK = 6.4, list: [number, number, number][] = [];
-  for (let x = x0; x <= x1; x++) { list.push([x, z, FRONT]); list.push([x, z - 1, BACK]); }
-  const geo = new THREE.BoxGeometry(T, 1, T); geo.translate(0, .5, 0);
-  const im = new THREE.InstancedMesh(geo, [MAT.wallSide, MAT.wallSide, MAT.wallTop, MAT.wallSide, MAT.wallSide, MAT.wallSide], list.length);
-  const c = new THREE.Color();
-  list.forEach(([x, zz, h], i) => {
-    _m4.compose(_v3.set(x * T, 0, zz * T), _q.identity(), _s3.set(1, h, 1)); im.setMatrixAt(i, _m4);
-    const v = rr(.7, .95); c.setRGB(v, v * .97, v * .92); im.setColorAt(i, c);
-  });
-  im.castShadow = im.receiveShadow = true; G.L.group.add(im); G.L.disposeInst.push(im); G.L.disposeGeo.push(geo);
-  const face = z * T + 1, left = x0 * T - 1, right = x1 * T + 1;
-  // pointed stone archways over the stairwells, stepped buttresses between them
-  for (const ex of entranceX) SK('archway', archway, ex * T, 0, face);
-  for (let i = 0; i < entranceX.length - 1; i++) SK('buttress', buttress, (entranceX[i] + entranceX[i + 1]) / 2 * T, 0, face);
-  // a string course, battlements on both walls, a rose window high on the back wall
-  S('stone', gBox(right - left, .16, .2), (left + right) / 2, 3.95, face + .08);
-  for (const [y, zz] of [[FRONT, face - .3], [BACK, face - T - .3]] as const) {
-    const n = Math.floor((right - left) / 1.15);
-    for (let i = 0; i <= n; i++) { const v = i % 3; SK(`merlon${v}`, k => merlon(k, v), left + .3 + i * (right - left - .6) / n, y, zz); }
-  }
-  SK('roseWindow', roseWindow, (left + right) / 2, 5.45, face - T + .02, 0, .85);
 }
 
 /** A palisade of sharpened stakes with two rails, along the inside edge of the given tiles. */

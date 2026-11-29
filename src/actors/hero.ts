@@ -101,9 +101,15 @@ export function updateHero(dt: number): void {
     return;
   }
   if (h.descend > 0) {
-    // Leaving: down the stairs (into the stairwell), up the steps, or into the portal's light.
+    // Leaving: down the stairs (into the stairwell), in through a town entrance's doorway (on level ground, a step
+    // down once out of sight in the dark), up the steps, or into the portal's light.
     h.descend += dt; const k = Math.min(1, h.descend / 1.4), tr = G.transition, ex = tr?.kind === 'travel' ? tr.exit : null;
-    if (!ex || ex.kind === 'down') { const sx = ex ? ex.x : G.L.stairs.x, sz = ex ? ex.z : G.L.stairs.z; h.x = damp(h.x, sx, 6, dt); h.z = sz + .9 - k * 1.6; h.root.position.y = -k * 1.9; h.face = PI; walkAnim(dt, 1.6); }
+    if (ex?.door) {
+      // the threshold starts about a metre in from the exit's centre
+      const [dx, dz] = ex.door.in, s = k * 3.4 - .5;
+      if (dx) { h.x = ex.x + dx * s; h.z = damp(h.z, ex.z, 6, dt); } else { h.z = ex.z + dz * s; h.x = damp(h.x, ex.x, 6, dt); }
+      h.root.position.y = ex.door.rise * clamp((s - .7) / .5, 0, 1) - Math.max(0, k - .6) * 1.2; h.face = Math.atan2(dx, dz); walkAnim(dt, 1.6);
+    } else if (!ex || ex.kind === 'down') { const sx = ex ? ex.x : G.L.stairs.x, sz = ex ? ex.z : G.L.stairs.z; h.x = damp(h.x, sx, 6, dt); h.z = sz + .9 - k * 1.6; h.root.position.y = -k * 1.9; h.face = PI; walkAnim(dt, 1.6); }
     else if (ex.kind === 'up') { h.x = damp(h.x, ex.x, 6, dt); h.z = damp(h.z, ex.z, 6, dt); h.root.position.y = k * .8; walkAnim(dt, 1.6); }
     else { h.x = damp(h.x, ex.x, 8, dt); h.z = damp(h.z, ex.z, 8, dt); h.root.scale.setScalar(Math.max(.05, 1 - k)); h.root.rotation.y = h.face += dt * 8; }
     h.root.position.x = h.x; h.root.position.z = h.z; h.root.rotation.y = h.face;

@@ -288,7 +288,16 @@ export type Transition = { t: number; built?: boolean } & ({ kind: 'travel'; exi
  * A way off the level. `down` and `up` are stairs; `portal` is a Town Portal. `to` is the depth it leads to (0 =
  * town). Sealed town entrances are listed with `open` false. `r` is the half-size of the square that triggers it.
  */
-export interface Exit { kind: 'down' | 'up' | 'portal'; to: number; tx: number; tz: number; x: number; z: number; r: number; open: boolean; /** Portal visuals, removed when the pair closes. */ o?: THREE.Object3D }
+export interface Exit {
+  kind: 'down' | 'up' | 'portal'; to: number; tx: number; tz: number; x: number; z: number; r: number; open: boolean;
+  /** Portal visuals, removed when the pair closes. */
+  o?: THREE.Object3D;
+  /**
+   * A town entrance's doorway: the way in (unit x, z) and the height of its threshold (plinth, steps). Leaving walks
+   * in through the door, up onto the threshold, instead of down a stairwell.
+   */
+  door?: { in: readonly [number, number]; rise: number };
+}
 
 /* ---------- spells ---------- */
 

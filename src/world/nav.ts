@@ -42,12 +42,12 @@ export function computeField(): void {
   }
 }
 /**
- * (x, z) unless it lies in rock (or a closed cell), else the centre of the nearest walkable cell that is not stairs:
- * for things saved on a level whose layout has since changed (SPEC §12.2).
+ * (x, z) unless it lies in rock, a closed cell or a cell a prop blocks, else the centre of the nearest walkable cell
+ * that is not stairs: for things saved on a level whose layout or dressing has since changed (SPEC §12.2).
  */
 export function openSpot(x: number, z: number): [number, number] {
   const { W, H, N, tiles } = G.L, s = clamp(Math.round(z / T), 0, H - 1) * W + clamp(Math.round(x / T), 0, W - 1);
-  if (!solidFor(tiles[s], true)) return [x, z];
+  if (!solidFor(tiles[s], true) && !G.L.navBlock[s]) return [x, z];
   const seen = new Uint8Array(N), queue = [s]; seen[s] = 1;
   for (let q = 0; q < queue.length; q++) {
     const c = queue[q];

@@ -1,20 +1,22 @@
 /**
- * The town (SPEC §13): depth 0, an open square under the night sky, the same on every run. A palisade rings it on
- * three sides; the ruined abbey closes the north, with the dungeon entrances as stairwells at its foot. The stash, the
- * well (respawn point) and the portal spot stand on the square. No monsters, no traps.
+ * The town (SPEC §13): depth 0, an open square under the night sky, the same on every run. A palisade rings it. The
+ * dungeon entrances stand round the square, each in a building matching its depth's theme (§12.4): the church
+ * (Cathedral) on the north side, the mausoleum (Catacombs) in the north-west corner, the old tower (Lich's Lair) in
+ * the north-east, the boulder den (Spider Dens) in the south-west. The stash, the well (respawn point) and the portal
+ * spot stand on the square. No monsters, no traps.
  */
 import * as THREE from 'three';
 import { PI, R, TAU, rr } from '../core/math';
 import { G } from '../game/state';
-import type { Exit, Layout, Room } from '../game/types';
+import type { Layout, Room } from '../game/types';
 import { gCyl, gPlane, glowSprite, mesh } from '../render/geometry';
 import { part } from '../actors/models/kit';
 import { PROPS, SK } from './propKit';
 import { anvil, cauldron, chestBody, chestLid, forge, lectern, stall as stallModel, well as wellModel } from './propModels';
-import { grateMat } from '../render/materials';
 import { T } from './consts';
-import { propBarrel, propBrazier, propCrate, propStairs, wallFace } from './props';
-import { buildAbbey, buildFence, buildHouses, buildTownGround, buildTrees, buildTufts, lampPost } from './townScenery';
+import { propBarrel, propBars, propBrazier, propCrate } from './props';
+import { buildFence, buildHouses, buildTownGround, buildTrees, buildTufts, lampPost, type Rect } from './townScenery';
+import { CHURCH_DOORS, archway, boulderDen, buttress, church, mausoleum, roseWindow, tower } from './townModels';
 import { fxAdd } from '../render/particles';
 import { animateNpc, buildNpc } from '../actors/models/npc';
 import type { NpcId } from '../game/shops';
@@ -23,10 +25,25 @@ const W = 30, H = 26;
 /** Courtyard floor (tiles). */
 const YARD = { x: 3, y: 3, w: 24, h: 20 };
 /** House blocks inside the yard: solid wall tiles. */
-const HOUSES = [{ x: 4, y: 9, w: 3, h: 3 }, { x: 23, y: 9, w: 3, h: 3 }, { x: 4, y: 17, w: 3, h: 3 }, { x: 23, y: 17, w: 3, h: 3 }];
-/** Dungeon entrances along the north wall: depth 1 always, then every boss depth once reached [USER Q14, OURS cap at 25]. */
-export const ENTRANCE_DEPTHS = [1, 5, 10, 15, 20, 25] as const;
-const ENTRANCE_X = [7, 10, 13, 16, 19, 22], ENTRANCE_Z = 3;
+const HOUSES: Rect[] = [{ x: 4, y: 9, w: 3, h: 3 }, { x: 23, y: 9, w: 3, h: 3 }, { x: 4, y: 17, w: 3, h: 3 }, { x: 23, y: 17, w: 3, h: 3 }];
+type EntranceStyle = 'church' | 'mausoleum' | 'tower' | 'den';
+/** The entrance buildings: solid tiles, the model's origin (world) and turn (each door faces the square), and the height of the door's threshold. */
+const BUILDINGS: Record<EntranceStyle, { rect: Rect; x: number; z: number; ry: number; rise: number }> = {
+  church: { rect: { x: 12, y: 3, w: 7, h: 3 }, x: 15 * T, z: 6 * T - 1, ry: 0, rise: .3 },
+  mausoleum: { rect: { x: 4, y: 4, w: 3, h: 3 }, x: 7 * T - 1, z: 5 * T, ry: PI / 2, rise: .6 },
+  tower: { rect: { x: 23, y: 3, w: 3, h: 3 }, x: 24 * T, z: 6 * T - 1, ry: 0, rise: .35 },
+  den: { rect: { x: 3, y: 20, w: 3, h: 3 }, x: 6 * T - 1, z: 21 * T, ry: PI / 2, rise: 0 },
+};
+/**
+ * Dungeon entrances: depth 1 always, then every boss depth once reached [USER Q14, OURS cap at 25]; each at a door of
+ * the building of its depth's theme (depth 25, past the four themes, looks like the Cathedral).
+ */
+const ENTRANCES: readonly { depth: number; style: EntranceStyle; tx: number; tz: number }[] = [
+  { depth: 1, style: 'church', tx: 15, tz: 6 }, { depth: 5, style: 'church', tx: 13, tz: 6 }, { depth: 25, style: 'church', tx: 17, tz: 6 },
+  { depth: 10, style: 'mausoleum', tx: 7, tz: 5 }, { depth: 15, style: 'den', tx: 6, tz: 21 }, { depth: 20, style: 'tower', tx: 24, tz: 6 },
+];
+const SOLID: Rect[] = [...HOUSES, ...Object.values(BUILDINGS).map(b => b.rect)];
+const inRect = (tx: number, tz: number, b: Rect): boolean => tx >= b.x && tx < b.x + b.w && tz >= b.y && tz < b.y + b.h;
 const WELL = { tx: 15, tz: 13 };
 /** Respawn point (the town's "start room" centre), just south of the well. */
 const RESPAWN = { tx: 15, tz: 15 };
@@ -37,9 +54,9 @@ const PORTAL = { tx: 21, tz: 14 };
 export function townLayout(): Layout {
   const N = W * H, tiles = new Uint8Array(N), roomId = new Int16Array(N).fill(-1);
   for (let z = YARD.y; z < YARD.y + YARD.h; z++) for (let x = YARD.x; x < YARD.x + YARD.w; x++) { tiles[z * W + x] = 1; roomId[z * W + x] = 0; }
-  for (const b of HOUSES) for (let z = b.y; z < b.y + b.h; z++) for (let x = b.x; x < b.x + b.w; x++) { tiles[z * W + x] = 0; roomId[z * W + x] = -1; }
+  for (const b of SOLID) for (let z = b.y; z < b.y + b.h; z++) for (let x = b.x; x < b.x + b.w; x++) { tiles[z * W + x] = 0; roomId[z * W + x] = -1; }
   const cells: number[] = []; for (let i = 0; i < N; i++) if (roomId[i] === 0) cells.push(i);
-  for (const x of ENTRANCE_X) tiles[ENTRANCE_Z * W + x] = 6;
+  for (const e of ENTRANCES) tiles[e.tz * W + e.tx] = 6;
   const yard: Room = { ...YARD, cx: RESPAWN.tx, cy: RESPAWN.tz, id: 0, visited: true, shape: 'room', cells };
   return { W, H, N, tiles, roomId, rooms: [yard], startRoom: yard, stairsRoom: yard, lockedCell: { tx: 0, tz: 0, axis: 'x' } };
 }
@@ -85,30 +102,26 @@ export function portalObject(x: number, z: number): THREE.Object3D {
   veil.rotation.y = PI / 4;
   G.L.disposeMat.push(ringMat, veilMat, ...glows.map(g => g.material));
   G.L.group.add(o);
-  G.L.lights.push({ x, y: 1.4, z, base: 14, cold: true, seed: R() * 100, pulse: true, d: 0 });
+  // the flicker seed is drawn outside the level's seeded stream: a portal opens and closes at will, and drawing from
+  // the level's stream would reshuffle everything generated after it (monsters, theme dressing) and break saved deltas
+  G.L.lights.push({ x, y: 1.4, z, base: 14, cold: true, seed: Math.random() * 100, pulse: true, d: 0 });
   return o;
 }
 
 /** Props, lights, entrances, the stash and (if open) the Town Portal. Runs inside the level's fixed seed. */
 export function dressTown(): void {
   const L = G.L;
-  // entrances: open ones lead down, sealed ones are covered by a grate
-  ENTRANCE_DEPTHS.forEach((d, i) => {
-    const tx = ENTRANCE_X[i], tz = ENTRANCE_Z, x = tx * T, z = tz * T, open = d === 1 || G.deepest >= d;
-    propStairs(x, z);
-    if (!open) { const g = new THREE.Mesh(gPlane(2, 2), grateMat); g.rotation.x = -PI / 2; g.position.set(x, .04, z); L.group.add(g); }
-    const e: Exit = { kind: 'down', to: d, tx, tz, x, z, r: .85, open };
-    L.exits.push(e);
-    if (d === 1) L.stairs = { tx, tz, x, z };
-  });
-  // the abbey façade with archways over the stairwells, banners and torches on it; braziers between the entrances
-  buildAbbey(YARD.x - 1, YARD.x + YARD.w, YARD.y - 1, ENTRANCE_X);
-  for (const tx of [5, 25]) wallFace(tx * T, YARD.y * T - 1, 0, 1, 'banner');
-  for (const tx of [8.5, 20.5]) wallFace(tx * T, YARD.y * T - 1, 0, 1, 'torch');
-  for (const tx of [8.5, 14.5, 20.5]) propBrazier(tx * T, 5 * T, 1.1);
-  // a palisade on the other three sides
+  // entrances: a door of each building; sealed ones are barred (the mausoleum chained, the den blocked by a boulder)
+  const isOpen = (d: number) => d === 1 || G.deepest >= d;
+  for (const e of ENTRANCES) {
+    const x = e.tx * T, z = e.tz * T, b = BUILDINGS[e.style];
+    L.exits.push({ kind: 'down', to: e.depth, tx: e.tx, tz: e.tz, x, z, r: .85, open: isOpen(e.depth), door: { in: [-Math.round(Math.sin(b.ry)), -Math.round(Math.cos(b.ry))], rise: b.rise } });
+    if (e.depth === 1) L.stairs = { tx: e.tx, tz: e.tz, x, z };
+  }
+  buildEntrances(s => ENTRANCES.filter(e => e.style === s).sort((a, b) => a.tx - b.tx).map(e => isOpen(e.depth)));
+  // a palisade on all four sides
   const x0 = YARD.x * T - 1, x1 = (YARD.x + YARD.w) * T - 1, z0 = YARD.y * T - 1, z1 = (YARD.y + YARD.h) * T - 1;
-  buildFence([{ x0, z0, x1: x0, z1 }, { x0: x1, z0, x1, z1 }, { x0, z0: z1, x1, z1 }]);
+  buildFence([{ x0, z0, x1: x0, z1 }, { x0: x1, z0, x1, z1 }, { x0, z0: z1, x1, z1 }, { x0, z0, x1, z1: z0 }]);
   buildHouses(HOUSES, { x: WELL.tx * T, z: WELL.tz * T });
   for (const b of HOUSES) { const side = b.x < WELL.tx ? 1 : -1, ex = (side > 0 ? b.x + b.w : b.x - 1) * T; propBarrel(ex, b.y * T + .3); propCrate(ex, (b.y + b.h - 1) * T, .7); }
   buildGreenery();
@@ -125,30 +138,61 @@ export function dressTown(): void {
   }
 }
 
-/** Cobbled paths: the street before the abbey, the north–south avenue, the cross street, and the stash square. */
+/** The entrance buildings, their doorways' stonework, bars on sealed doors, and their lights; `open` lists whether each of a building's doors (west to east) is open. */
+function buildEntrances(open: (s: EntranceStyle) => boolean[]): void {
+  const L = G.L;
+  // the church: three doorways, buttresses between, a rose window over the main door; braziers at the corners of
+  // its forecourt, warm light spilling from the open doors
+  { const b = BUILDINGS.church, doors = open('church');
+    SK('church', church, b.x, 0, b.z);
+    CHURCH_DOORS.forEach((dx, i) => {
+      SK('archway', archway, b.x + dx, 0, b.z);
+      if (!doors[i]) propBars(b.x + dx - 1, b.z + .3, b.x + dx + 1, b.z + .3);
+      else L.lights.push({ x: b.x + dx, y: 1.2, z: b.z + 1, base: 5, cold: false, seed: R() * 100, d: 0 });
+    });
+    for (const dx of [-2, 2]) SK('buttress', buttress, b.x + dx, 0, b.z);
+    SK('roseWindow', roseWindow, b.x, 5.4, b.z + .05, 0, 1.2);
+    for (const tx of [11, 19]) { propBrazier(tx * T, 7 * T, 1); blockProp(tx, 7, .35); } }
+  // the mausoleum: pale light by its door
+  { const b = BUILDINGS.mausoleum, [o] = open('mausoleum');
+    SK(`mausoleum:${o}`, k => mausoleum(k, o), b.x, 0, b.z, b.ry);
+    L.lights.push({ x: b.x + 1.2, y: 1.6, z: b.z, base: 6, cold: true, seed: R() * 100, d: 0 }); }
+  // the old tower: violet light from its windows and its doorway
+  { const b = BUILDINGS.tower, [o] = open('tower');
+    SK('tower', tower, b.x, 0, b.z);
+    SK('archway', archway, b.x, 0, b.z - .3);
+    if (!o) propBars(b.x - 1, b.z, b.x + 1, b.z);
+    L.lights.push({ x: b.x, y: 1.4, z: b.z + 1.2, base: 7, cold: true, seed: R() * 100, pulse: true, d: 0 });
+    L.lights.push({ x: b.x + 1.5, y: 7, z: b.z - 1, base: 10, cold: true, seed: R() * 100, pulse: true, d: 0 }); }
+  // the boulder den: a faint cold breath from the dark
+  { const b = BUILDINGS.den, [o] = open('den');
+    SK(`den:${o}`, k => boulderDen(k, o), b.x, 0, b.z, b.ry);
+    L.lights.push({ x: b.x + 1.4, y: 1.2, z: b.z, base: 5, cold: true, seed: R() * 100, d: 0 }); }
+}
+
+/** Cobbled paths: the street before the church and the tower, the mausoleum's and the den's approaches, the north–south avenue, the cross street, and the stash square. */
 function pathTiles(): Set<number> {
   const set = new Set<number>(), add = (x0: number, z0: number, x1: number, z1: number) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set.add(z * W + x); };
-  add(6, 4, 23, 5); add(14, 4, 16, 22); add(7, 13, 23, 15); add(12, 19, 18, 22);
+  add(7, 6, 25, 8); add(7, 4, 9, 5); add(6, 20, 11, 22); add(14, 8, 16, 22); add(7, 13, 23, 15); add(12, 19, 18, 22);
   return set;
 }
 
 /** Pines outside the palisade (deterministic), and a few on the square's grass corners. */
 function buildGreenery(): void {
   const spots: { x: number; z: number; s: number }[] = [];
-  const outside = (x: number, z: number) => x < (YARD.x - 1.5) * T || x > (YARD.x + YARD.w + .5) * T || z > (YARD.y + YARD.h + .5) * T;
-  for (let k = 0; k < 400 && spots.length < 70; k++) {
-    const x = rr(-14, W * T + 12), z = rr(0, H * T + 14);
+  const outside = (x: number, z: number) => x < (YARD.x - 1.5) * T || x > (YARD.x + YARD.w + .5) * T || z < (YARD.y - 1.5) * T || z > (YARD.y + YARD.h + .5) * T;
+  for (let k = 0; k < 500 && spots.length < 85; k++) {
+    const x = rr(-14, W * T + 12), z = rr(-14, H * T + 14);
     if (outside(x, z) && !spots.some(s => Math.hypot(s.x - x, s.z - z) < 2.2)) spots.push({ x, z, s: rr(.8, 1.35) });
   }
-  for (const [tx, tz] of [[4, 5], [25, 5], [4, 14], [25, 14], [10, 21], [20, 21]]) { spots.push({ x: tx * T, z: tz * T, s: rr(.75, .95) }); blockProp(tx, tz, .45); }
+  for (const [tx, tz] of [[4, 14], [25, 14], [8, 18], [20, 21]]) { spots.push({ x: tx * T, z: tz * T, s: rr(.75, .95) }); blockProp(tx, tz, .45); }
   buildTrees(spots);
-  // tufts on the grass inside the palisade and a little beyond it, never on the cobbles or under a house
+  // tufts on the grass inside the palisade and a little beyond it, never on the cobbles or under a building
   const paths = pathTiles(), tufts: { x: number; z: number }[] = [];
   for (let k = 0; k < 2600; k++) {
-    const x = rr(-4, W * T + 2), z = rr(2, H * T + 4), tx = Math.round(x / T), tz = Math.round(z / T);
+    const x = rr(-4, W * T + 2), z = rr(-2, H * T + 4), tx = Math.round(x / T), tz = Math.round(z / T);
     const inMap = tx >= 0 && tz >= 0 && tx < W && tz < H;
-    if (inMap && (paths.has(tz * W + tx) || G.L.tiles[tz * W + tx] === 6 || HOUSES.some(b => tx >= b.x && tx < b.x + b.w && tz >= b.y && tz < b.y + b.h))) continue;
-    if (tz < YARD.y) continue;
+    if (inMap && (paths.has(tz * W + tx) || G.L.tiles[tz * W + tx] === 6 || SOLID.some(b => inRect(tx, tz, b)))) continue;
     tufts.push({ x, z });
   }
   buildTufts(tufts);

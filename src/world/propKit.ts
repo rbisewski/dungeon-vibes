@@ -63,6 +63,9 @@ export const PROPS = new Skin({
   bookBrown: { color: 0x5e3c22, rough: .8, rim: false },
   bookPurple: { color: 0x4a2458, rough: .8, rim: false },
   paperTwo: { color: 0xd8ccaa, rough: .9, side: DoubleSide, rim: false },
+  // town entrances (SPEC §13): the church's warm stained glass, the old tower's violet windows
+  lancetWarm: { color: 0x3a1a08, rough: .3, emissive: 0xff8a30, glow: 1.6, rim: false },
+  glowV: { color: 0x1a0828, rough: .3, emissive: 0xa040ff, glow: 2.2, rim: false },
   // houses and trees: instanced, fading out when the hero walks behind them
   hStone: { color: 0x9a9284, rough: 1, tex: 'wall', rim: false, fade: true },
   hPlaster: { color: 0xffffff, rough: 1, tex: 'plaster', rim: false, fade: true },

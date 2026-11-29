@@ -1223,11 +1223,9 @@ The look stays the same in kind: low-poly meshes drawn at half resolution, dithe
   - Windows: four lit windows with mullions, sills and open shutters; some have a flower box.
 - **Trees:** two pine shapes (jagged, drooping tiers, lighter toward the top, flared roots) and the odd bare dead tree.
 - **Palisade:** split-log stakes, sharpened and lashed with rope, on round rails.
-- **Abbey:**
-  - Entrances: pointed archways of dressed stones with a keystone.
-  - Between them: stepped buttresses and a string course.
-  - Battlements on both walls, and a rose window of coloured glass high on the back wall.
-  - [OURS] The wall heights are now even (4.6 m front, 6.4 m back) so the battlements sit level.
+- **Dungeon entrances (§13):** the church, mausoleum, old tower and boulder den.
+  - Church masonry is laid as textured blocks at most 2 m wide and 3 m tall, so the wall texture keeps the dungeon walls' scale; its doorways are pointed archways of dressed stones with a keystone, with stepped buttresses between them and a rose window of coloured glass above.
+  - The old tower is built course by course from dressed blocks (15 to a course), thinning into ruin at the top.
 - **Townsfolk:** the same rig and idle, rebuilt with faces like the heroes'.
   - **Smith:** bald and bearded, with rolled sleeves, a leather apron, trousers and boots, and a hammer.
   - **Witch:** ragged robe, shawl, pendant, long black hair, a crooked nose, a pointed hat with a bent tip, and a gnarled staff with a glowing orb.
@@ -1502,13 +1500,14 @@ Every five depths the dungeon takes on a new look (`world/themes.ts`), each band
 
 **The town [OURS]** is depth 0: a fixed, hand-built walled square, the same on every run. It has no monsters and no traps.
 - A courtyard of about 24×18 tiles, with a well in the middle, a few house blocks, braziers, barrels, crates and banners. Moonlight shafts stand in for open sky, and ambient light is brighter than in the dungeon.
-- Fixed spots: the **stash** chest (§13.1), the **dungeon entrances** along one wall, the **portal** spot, and the **respawn** point by the well.
+- Fixed spots: the **stash** chest (§13.1), the **dungeon entrances** round the square, the **portal** spot, and the **respawn** point by the well.
 - **Items dropped in town stay there [USER Q7]:** the town keeps a level delta like any dungeon level (depth 0 in the save).
 - **New characters start in town [OURS, as in D1]**, and the class select stands in the town.
 
 **Dungeon entrances [USER Q14, D1-like]**
 - An entrance to depth 1 is always open.
-- An entrance to depths 5, 10, 15, … opens once the character has reached that depth (`deepest`). Unopened ones show as a sealed grate.
+- An entrance to depths 5, 10, 15, … opens once the character has reached that depth (`deepest`). Unopened ones are shut: barred, chained or blocked (below).
+- **Each entrance matches its depth's level theme (§12.4) [USER]:** depths 1 and 5 (and 25, past the four themes) are doorways of a church (Cathedral), depth 10 the door of a mausoleum (Catacombs), depth 15 a cave mouth in a pile of boulders (Spider Dens), depth 20 the doorway of an old ruined tower (Lich's Lair). They stand in different places round the square.
 - Each entrance is labelled with its depth, and stepping on it leads to that depth's start room.
 
 **Up-stairs [USER Q16]:** every dungeon level has up-stairs in its start room.
@@ -1531,11 +1530,15 @@ Every five depths the dungeon takes on a new look (`world/themes.ts`), each band
 **Save (§12.2):** each character adds `deepest`, `portal` (depth and position), and `stash` (grid and gold). The town's delta is `levels[0]`.
 
 **As implemented in Phase 11** [OURS unless noted]
-- **Town map:** 30×26 tiles: a 24×20 square, four 3×3 house blocks, six entrances along the north for depths 1, 5, 10, 15, 20 and 25 (no deeper shortcuts). The square holds the well with the respawn point just south of it, the stash, five braziers, two closed market stalls (where merchants will stand) and six lantern posts. Its props draw from a fixed seed. The HUD shows `TOWN`.
+- **Town map:** 30×26 tiles: a 24×20 square, four 3×3 house blocks, the four entrance buildings and six entrances for depths 1, 5, 10, 15, 20 and 25 (no deeper shortcuts). The square holds the well with the respawn point just south of it, the stash, seven braziers, two closed market stalls (where merchants will stand) and six lantern posts. Its props draw from a fixed seed. The HUD shows `TOWN`.
 - **Outdoor look (after Phase 11) [OURS]:** the town is drawn as open ground under the night sky, not as a dungeon chamber.
-  - **Ground:** grass with cobbled streets (before the abbey, a north–south avenue, a cross street and the stash square), stretching 9 tiles past the map so the square sits in open land.
-  - **North:** the ruined abbey façade, two rows of tall stone with archways and buttresses, with the dungeon stairwells at its foot.
-  - **Other sides:** a palisade of sharpened stakes; about 70 pines beyond it and two inside.
+  - **Ground:** grass with cobbled streets (before the church and the tower, up to the mausoleum and the den, a north–south avenue, a cross street and the stash square), stretching 9 tiles past the map so the square sits in open land.
+  - **Entrance buildings [USER]:** each stands on solid tiles with its door on a walkable exit tile in front, facing the square. Going in, the hero walks straight through the doorway on level ground, stepping up onto the building's threshold (0.3 m church, 0.6 m mausoleum, 0.35 m tower, none for the den), and only sinks a little once out of sight in the dark inside. Dungeon down-stairs still walk down into their stairwell.
+    - **Church (north side, 7×3 tiles):** a stone nave with three pointed doorways in its west front (depths 5, 1 and 25 from west to east), stepped buttresses, a rose window over the main door, a steep slate roof, warm stained-glass lancets down its east side, and a square bell tower with an open belfry, a slate spire and an iron cross. Two braziers light its forecourt; warm light spills from its open doors. Sealed doors are barred.
+    - **Mausoleum (north-west corner, 3×3, door facing east):** pale stone on a stepped plinth, a porch of two fluted columns under a pediment carved with a skull, bronze doors standing ajar, stone urns, moss. Sealed, the doors are shut and chained. A cold light by the door.
+    - **Old tower (north-east corner, 3×3):** a round tower of dressed stone courses, its top broken off in jagged ruin with charred beams and a slumped piece of roof, ivy up one side, rubble at its foot, narrow windows glowing violet, violet light pulsing from the windows and the doorway. Sealed, the doorway is barred.
+    - **Boulder den (south-west corner, 3×3, mouth facing east):** great boulders heaped on an earth mound round a black cave mouth, webs across its corners, bones, a skull and spider egg sacs before it. Sealed, a boulder plugs the mouth. A faint cold light at the mouth.
+  - **Palisade:** sharpened stakes on all four sides; about 85 pines beyond it and four inside.
   - **Houses:** timber-framed with plaster, shingled gable roofs, lit windows (each with a warm light) and doors facing the well.
   - **Light:** a brighter, bluer moon (key light 3.4 against 1.5) with a night-blue background.
   - **Fading:** houses and trees fade with a screen-door dither when the hero walks behind them (dungeon walls do the same since §10.6's see-through walls).
@@ -1544,6 +1547,7 @@ Every five depths the dungeon takes on a new look (`world/themes.ts`), each band
 - **Up-stairs:** a new tile (7). The hero can walk on it, monsters cannot, and the floor is drawn. It sits on an edge cell of the start room with a wall behind it, away from the room's openings and the start landing. It is drawn as four steps rising into a dark archway.
 - **The key belongs to its level:** whenever a level is rebuilt with its key chest open and its door still locked, the hero holds the key. Leaving through a portal and returning keeps it, and saves no longer store it.
 - **Town Portal:** the portal opens 1.4 m in front of the hero, or at the hero's feet if that spot is blocked. Arriving through a portal puts the hero on the other end, which works only after stepping off and on again. Scrolls of Town Portal need no Int, as in D1. AUTO never casts or reads it.
+  - **An open portal never changes its level:** a dungeon level puts its portal end down after everything else is generated (on the nearest free cell if dressing now stands there), and the portal's light flickers from its own random numbers, not the level's seeded stream. Before this, a portal drew from the level's stream before the monsters were placed, so a level saved with a portal open (or without one) rebuilt with different monsters once the portal had closed (or opened), and saved kills could land on the wrong monsters.
 - **Stash:** walking into the stash opens it, only when the player is moving the hero (never in AUTO); it opens again after stepping away. Click to pick up, place or swap. Right-click sends an item across: stash to backpack, or backpack to stash while the stash is open. `DEPOSIT` and `WITHDRAW` move all gold. Closing the stash saves.
 - **Pacing (AUTO from a new character to depth 6):** all classes arrive at clvl 8–9. On dying (Thief at depth 4, Mage four times at depth 5), AUTO woke in town, walked back down through its cleared levels (about 30 s each) or took the depth 5 entrance, and recovered its grave.
 
@@ -1610,7 +1614,7 @@ D1's town has four shopkeepers, plus Wirt. They sell, buy and identify; Griswold
   - **Witch:** south of the green stall, with a bubbling cauldron.
   - **Healer:** beside the well.
   - **Sage:** with a lectern and open book, west of the stash.
-  - **Peddler:** with his crates, near the abbey street.
+  - **Peddler:** with his crates, on the street before the church.
 - **Figures:** a simple standing rig in role clothing (apron and hammer; pointed hat and staff; white robe, red sash and satchel; long beard and staff; hood and backpack). They breathe and sway, and turn their heads toward the hero within 6 m. Their tiles block movement.
 - **Trigger:** walking within 1.5 m (player-driven only) opens them, once until the hero steps away, like the stash.
 - **Keys:** with a shop open, Left from the backpack's first column enters the shop list, Up/Down move, Enter buys, and Right returns. Tab switches the smith between BASIC and PREMIUM.
